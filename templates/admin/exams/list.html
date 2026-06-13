@@ -1,0 +1,195 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Exams — SkillMint{% endblock %}
+{% block nav_exams %}active{% endblock %}
+{% block page_title %}Exams{% endblock %}
+
+{% block topbar_actions %}
+<div style="display: flex; gap: 12px;">
+    <a href="{% url 'ai_generator' %}" class="btn-glass-teal">🤖 AI Generate</a>
+    <a href="{% url 'exam_create' %}" class="btn-glass-admin">+ New Exam</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --accent-admin: #ff9800;
+        --accent-admin-glow: rgba(255, 152, 0, 0.15);
+        --accent-teal: #00f2ad;
+        --text-muted: #94a3b8;
+        --error-red: #ff4d6d;
+    }
+
+    .form-input, .form-select {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 10px 16px;
+        color: #f9fafb;
+        font-family: inherit;
+        font-size: 14px;
+        outline: none;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+    }
+    .form-input:focus, .form-select:focus {
+        border-color: var(--accent-admin);
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: 0 0 15px var(--accent-admin-glow);
+    }
+    .form-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 16px;
+        padding-right: 40px;
+    }
+    .btn-filter {
+        padding: 10px 20px;
+        background: var(--accent-admin-glow);
+        border: 1px solid rgba(255, 152, 0, 0.2);
+        color: var(--accent-admin);
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .btn-filter:hover { background: var(--accent-admin); color: #000; box-shadow: 0 0 20px var(--accent-admin-glow); }
+
+    .panel {
+        background: rgba(10, 15, 28, 0.7);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    .table-wrap table { width: 100%; border-collapse: collapse; }
+    .table-wrap th { text-align: left; padding: 16px; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .table-wrap td { padding: 16px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+
+    .btn-glass-sm {
+        padding: 6px 12px; font-size: 11px; font-weight: 600;
+        text-decoration: none; border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #94a3b8; transition: 0.3s; cursor: pointer;
+    }
+    .btn-glass-sm:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .hover-admin:hover { color: var(--accent-admin) !important; border-color: var(--accent-admin) !important; }
+    .hover-delete:hover { color: var(--error-red) !important; border-color: var(--error-red) !important; }
+
+    .btn-glass-teal, .btn-glass-admin {
+        padding: 10px 20px; border-radius: 12px; font-weight: 700;
+        text-decoration: none; font-size: 13px; transition: 0.3s;
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-glass-teal { background: rgba(0, 242, 173, 0.1); color: var(--accent-teal); }
+    .btn-glass-teal:hover { background: var(--accent-teal); color: #000; box-shadow: 0 0 20px rgba(0, 242, 173, 0.3); }
+    .btn-glass-admin { background: var(--accent-admin-glow); color: var(--accent-admin); }
+    .btn-glass-admin:hover { background: var(--accent-admin); color: #000; box-shadow: 0 0 20px var(--accent-admin-glow); }
+
+    .badge-dept {
+        background: rgba(59,130,246,0.12); color: #3b82f6;
+        border: 1px solid rgba(59,130,246,0.25);
+        padding: 3px 9px; border-radius: 20px;
+        font-size: 10px; font-weight: 600;
+        display: inline-flex; align-items: center;
+    }
+    .badge-all {
+        background: rgba(148,163,184,0.1); color: #94a3b8;
+        border: 1px solid rgba(255,255,255,0.08);
+        padding: 3px 9px; border-radius: 20px;
+        font-size: 10px; font-weight: 600;
+        display: inline-flex; align-items: center;
+    }
+</style>
+
+<div class="filter-bar" style="margin-bottom: 24px;">
+    <form method="GET" style="display:flex; gap:12px; flex-wrap:wrap; align-items: center;">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search exams..." class="form-input" style="flex:1; min-width:200px;">
+
+        <select name="difficulty" class="form-select">
+            <option value="">All Difficulties</option>
+            <option value="easy"   {% if difficulty == 'easy'   %}selected{% endif %}>Easy</option>
+            <option value="medium" {% if difficulty == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="hard"   {% if difficulty == 'hard'   %}selected{% endif %}>Hard</option>
+        </select>
+
+        <select name="status" class="form-select">
+            <option value="">All Status</option>
+            <option value="active"   {% if status == 'active'   %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+
+        <select name="department" class="form-select">
+            <option value="">All Departments</option>
+            <option value="all" {% if department == 'all' %}selected{% endif %}>All Depts (open)</option>
+            {% for value, label in department_choices %}
+            <option value="{{ value }}" {% if department == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn-filter">Filter</button>
+        {% if search or difficulty or status or department %}
+        <a href="{% url 'exam_list' %}" style="color: var(--error-red); text-decoration: none; font-size: 14px; margin-left: 4px;">✕ Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="panel">
+    <div class="table-wrap">
+        {% if exams %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Exam</th>
+                    <th>Department</th>
+                    <th>Difficulty</th>
+                    <th>Duration</th>
+                    <th>Marks</th>
+                    <th>Status</th>
+                    <th style="text-align: right; padding-right: 20px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exam in exams %}
+                <tr>
+                    <td>
+                        <div style="font-weight:600; color:#fff;">{{ exam.title }}</div>
+                        <div style="font-size:11px; color:var(--text-muted); font-family:'DM Mono',monospace;">{{ exam.topic }}</div>
+                    </td>
+                    <td>
+                        {% if exam.department == 'all' %}
+                        <span class="badge-all">All Depts</span>
+                        {% else %}
+                            {% for label in exam.get_department_labels %}
+                                <span class="badge-dept" style="margin-right:3px;">{{ label }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-{{ exam.difficulty }}">{{ exam.get_difficulty_display }}</span></td>
+                    <td style="font-family:'DM Mono',monospace; font-size:13px">{{ exam.duration_minutes }}m</td>
+                    <td style="font-family:'DM Mono',monospace; font-size:13px">{{ exam.passing_marks }}/{{ exam.total_marks }}</td>
+                    <td><span class="badge badge-{% if exam.is_active %}active{% else %}inactive{% endif %}">{% if exam.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                    <td>
+                        <div style="display:flex; gap:6px; justify-content:flex-end; padding-right:10px;">
+                            <a href="{% url 'exam_detail' exam.id %}" class="btn-glass-sm hover-admin">View</a>
+                            <a href="{% url 'exam_edit' exam.id %}" class="btn-glass-sm hover-admin">Edit</a>
+                            <form method="POST" action="{% url 'exam_toggle' exam.id %}" style="display:inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-glass-sm hover-admin">{% if exam.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                            </form>
+                            <a href="{% url 'exam_delete' exam.id %}" class="btn-glass-sm hover-delete">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="padding: 60px; text-align: center; color: var(--text-muted);">No exams found.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

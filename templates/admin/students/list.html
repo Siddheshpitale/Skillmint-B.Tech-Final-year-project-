@@ -1,0 +1,155 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Students{% endblock %}
+{% block nav_students %}active{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+<!-- Stats Row -->
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px">
+    <div class="panel" style="margin:0">
+        <div class="panel-body" style="padding:16px 20px">
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px">Total Students</div>
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:800; color:var(--teal)">{{ total }}</div>
+        </div>
+    </div>
+    <div class="panel" style="margin:0">
+        <div class="panel-body" style="padding:16px 20px">
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px">Active</div>
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:800; color:var(--accent2)">{{ students|length }}</div>
+        </div>
+    </div>
+    <div class="panel" style="margin:0">
+        <div class="panel-body" style="padding:16px 20px">
+            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px">Departments</div>
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:800; color:var(--accent-primary)">{{ department_choices|length }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar">
+    <form method="GET" style="display:flex; gap:10px; flex-wrap:wrap; width:100%">
+        <input type="text" name="q" value="{{ search }}"
+            placeholder="Search name, username, email..."
+            class="form-input" style="flex:1; min-width:200px;">
+        <select name="department" class="form-select">
+            <option value="">All Departments</option>
+            {% for value, label in department_choices %}
+            <option value="{{ value }}" {% if department == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline">Filter</button>
+        {% if search or department %}
+        <a href="{% url 'student_list' %}" class="btn btn-outline">✕ Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Table -->
+<div class="panel">
+    <div class="panel-header">
+        <div class="panel-title">
+            Registered Students
+            <span style="color:var(--text-muted); font-weight:400; font-size:13px">({{ total }})</span>
+        </div>
+    </div>
+    <div class="table-wrap">
+        {% if students %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>College Email</th>
+                    <th>Department</th>
+                    <th>Batch</th>
+                    <th>Final Year</th>
+                    <th>Exams</th>
+                    <th>Joined</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:10px">
+                            <div style="width:36px; height:36px; border-radius:10px;
+                                background:linear-gradient(135deg,var(--accent2),var(--teal));
+                                display:flex; align-items:center; justify-content:center;
+                                font-weight:700; font-size:13px; flex-shrink:0; color:white;">
+                                {{ student.username|first|upper }}
+                            </div>
+                            <div>
+                                <div style="font-weight:600; font-size:13.5px">
+                                    {{ student.get_full_name|default:"—" }}
+                                </div>
+                                <div style="font-size:11px; color:var(--text-muted); font-family:monospace">
+                                    @{{ student.username }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="font-size:12.5px; color:var(--text-muted); font-family:monospace">
+                        {{ student.email|default:"—" }}
+                    </td>
+                    <td>
+                        {% if student.department %}
+                        <span class="badge badge-mcq">{{ student.get_department_display }}</span>
+                        {% else %}
+                        <span style="color:var(--text-muted); font-size:12px">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-family:monospace; font-size:13px">
+                        {% if student.admission_year %}
+                        {{ student.admission_year }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="font-family:monospace; font-size:13px; color:var(--teal)">
+                        {% if student.admission_year %}
+                        {{ student.admission_year|add:4 }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="font-family:monospace; font-size:13px">
+                        {{ student.exam_attempts.count }}
+                    </td>
+                    <td style="font-size:12px; color:var(--text-muted)">
+                        {{ student.date_joined|date:"d M Y" }}
+                    </td>
+                    <td>
+                        {% if student.is_active %}
+                        <span class="badge badge-active">Active</span>
+                        {% else %}
+                        <span class="badge badge-hard">Suspended</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap">
+                            <a href="{% url 'student_detail' student.id %}"
+                               class="btn btn-outline btn-sm">View</a>
+                            <form method="POST" action="{% url 'student_suspend' student.id %}"
+                                  style="display:inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline btn-sm"
+                                    style="{% if not student.is_active %}border-color:var(--teal);color:var(--teal){% endif %}"
+                                    onclick="return confirm('{% if student.is_active %}Suspend{% else %}Activate{% endif %} this student?')">
+                                    {% if student.is_active %}Suspend{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                            <a href="{% url 'student_remove' student.id %}"
+                               class="btn btn-danger btn-sm">Remove</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <p>No students found{% if search %} for "{{ search }}"{% endif %}.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

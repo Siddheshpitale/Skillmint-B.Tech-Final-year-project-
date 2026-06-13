@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:       #070b14;
+            --glass-bg:      rgba(15, 26, 46, 0.6);
+            --glass-border:  rgba(255, 107, 53, 0.15);
+            --glass-surface: rgba(255, 255, 255, 0.03);
+            --sidebar:  #0b1120;
+            --surface:  #0f1a2e;
+            --surface2: #132035;
+            --border:   #1a2d4a;
+            --border2:  #1f3555;
+            --accent:   #ff6b35;
+            --accent2:  #0099ff;
+            --teal:     #00d4aa;
+            --text:     #dde8f5;
+            --muted:    #4a6080;
+            --muted2:   #6a80a0;
+            --success:  #00d4aa;
+            --warning:  #f5a623;
+            --danger:   #ff4d6d;
+            --sidebar-w: 240px;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(255, 107, 53, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(255, 107, 53, 0.03) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .sidebar {
+            width: var(--sidebar-w); min-height: 100vh;
+            background: rgba(11, 17, 32, 0.85);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex; flex-direction: column;
+            position: fixed; top: 0; left: 0; z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 24px 20px; border-bottom: 1px solid var(--glass-border);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .logo-mark {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), #ff8c5a);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px;
+            color: #070b14; flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+        }
+        .logo-text {
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px;
+            background: linear-gradient(135deg, var(--text), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .sidebar-section {
+            padding: 16px 12px 8px; font-size: 10px; font-weight: 600;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 16px; margin: 2px 8px; border-radius: 10px;
+            text-decoration: none; color: var(--muted2);
+            font-size: 14px; font-weight: 400;
+            transition: all 0.2s ease; border: 1px solid transparent;
+        }
+        .nav-item:hover { background: rgba(255,107,53,0.05); color: var(--accent); }
+        .nav-item.active { background: rgba(255,107,53,0.12); color: var(--accent); border-color: rgba(255,107,53,0.2); }
+        .nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+        .sidebar-bottom { margin-top: auto; padding: 16px 12px; border-top: 1px solid var(--glass-border); }
+        .user-info {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 10px;
+            background: rgba(255,255,255,0.03); margin-bottom: 8px;
+            border: 1px solid var(--glass-border);
+        }
+        .avatar {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), #ff8c5a);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+            color: white; flex-shrink: 0;
+        }
+        .user-name { font-size: 13px; font-weight: 500; color: var(--text); }
+        .user-role { font-size: 11px; color: var(--muted2); }
+        .logout-btn {
+            width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 9px; background: transparent; border: 1px solid var(--glass-border);
+            border-radius: 10px; color: var(--muted2);
+            font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s;
+        }
+        .logout-btn:hover { border-color: var(--danger); color: var(--danger); background: rgba(255,77,109,0.05); }
+
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            padding: 18px 32px; border-bottom: 1px solid var(--glass-border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(7,11,20,0.7); backdrop-filter: blur(12px);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .page-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; }
+        .topbar-actions { display: flex; gap: 10px; }
+
+        .btn {
+            padding: 8px 16px; border-radius: 8px;
+            font-family: 'Syne', sans-serif; font-weight: 600; font-size: 13px;
+            cursor: pointer; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.2s; border: none;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), #ff8c5a); color: white; box-shadow: 0 4px 14px rgba(255,107,53,0.25); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,107,53,0.35); }
+        .btn-outline { background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); color: var(--muted2); }
+        .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,107,53,0.05); }
+        .btn-ai { background: linear-gradient(135deg, var(--teal), var(--accent2)); color: #070b14; box-shadow: 0 4px 14px rgba(0,212,170,0.2); }
+
+        .content { padding: 28px 32px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+        .stat-card {
+            background: var(--glass-bg); backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border); border-radius: 16px; padding: 20px;
+            position: relative; overflow: hidden; transition: all 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        .stat-card:hover { border-color: rgba(255,107,53,0.4); transform: translateY(-3px); }
+        .stat-card::before {
+            content: ''; position: absolute; top: 0; right: 0;
+            width: 80px; height: 80px; border-radius: 50%; opacity: 0.1; filter: blur(20px);
+        }
+        .stat-card.c1::before, .stat-card.c3::before { background: var(--accent); }
+        .stat-card.c2::before { background: var(--accent2); }
+        .stat-card.c4::before { background: var(--warning); }
+        .stat-icon { font-size: 22px; margin-bottom: 12px; display: block; }
+        .stat-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 32px; line-height: 1; margin-bottom: 4px; }
+        .c1 .stat-value, .c3 .stat-value { color: var(--accent); }
+        .c2 .stat-value { color: var(--accent2); }
+        .c4 .stat-value { color: var(--warning); }
+        .stat-label { font-size: 12.5px; color: var(--muted2); }
+        .stat-sub { font-size: 11px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-border); }
+
+        .two-col { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+
+        .panel {
+            background: var(--glass-bg); backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border); border-radius: 16px;
+            overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        .panel-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--glass-border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .panel-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; }
+        .panel-link { font-size: 12px; color: var(--muted2); text-decoration: none; transition: color 0.2s; }
+        .panel-link:hover { color: var(--accent); }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600;
+            color: var(--muted2); text-transform: uppercase; letter-spacing: 1px;
+            border-bottom: 1px solid var(--glass-border); background: rgba(255,255,255,0.02);
+        }
+        tbody tr { border-bottom: 1px solid var(--glass-border); transition: background 0.2s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,107,53,0.03); }
+        td { padding: 14px 16px; vertical-align: middle; font-size: 13.5px; }
+
+        .exam-title { font-size: 13.5px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+        .exam-topic { font-size: 11px; color: var(--muted2); }
+
+        .action-btns { display: flex; gap: 8px; align-items: center; }
+        .action-btn {
+            padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600;
+            font-family: 'Syne', sans-serif; text-decoration: none;
+            transition: all 0.2s; display: inline-flex; align-items: center;
+            cursor: pointer; border: none;
+        }
+        .action-btn.edit { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: var(--text); }
+        .action-btn.edit:hover { background: rgba(255,255,255,0.1); border-color: var(--muted2); }
+        .action-btn.questions { background: rgba(255,107,53,0.1); border: 1px solid rgba(255,107,53,0.3); color: var(--accent); }
+        .action-btn.questions:hover { background: var(--accent); color: #070b14; }
+
+        .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-easy     { background: rgba(0,212,170,0.12);  color: var(--teal);    border: 1px solid rgba(0,212,170,0.25); }
+        .badge-medium   { background: rgba(245,166,35,0.12); color: var(--warning); border: 1px solid rgba(245,166,35,0.25); }
+        .badge-hard     { background: rgba(255,77,109,0.12); color: var(--danger);  border: 1px solid rgba(255,77,109,0.25); }
+        .badge-active   { background: rgba(0,212,170,0.12);  color: var(--teal);    border: 1px solid rgba(0,212,170,0.25); }
+        .badge-inactive { background: rgba(148,163,184,0.1); color: var(--muted2);  border: 1px solid var(--glass-border); }
+        .badge-progress { background: rgba(0,153,255,0.12);  color: var(--accent2); border: 1px solid rgba(0,153,255,0.25); }
+        .badge-dept     { background: rgba(59,130,246,0.12); color: #3b82f6;        border: 1px solid rgba(59,130,246,0.25); }
+        .badge-all      { background: rgba(148,163,184,0.1); color: var(--muted2);  border: 1px solid var(--glass-border); }
+
+        .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
+        .quick-btn {
+            padding: 14px 12px; border-radius: 12px; border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.02); color: var(--text);
+            font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 500;
+            cursor: pointer; text-decoration: none; text-align: center;
+            display: flex; flex-direction: column; align-items: center; gap: 6px; transition: all 0.2s;
+        }
+        .quick-btn:hover { border-color: var(--accent); background: rgba(255,107,53,0.05); transform: scale(1.02); }
+        .qicon { font-size: 20px; }
+
+        .activity-list { display: flex; flex-direction: column; }
+        .activity-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 13px 18px; border-bottom: 1px solid var(--glass-border); transition: background 0.15s;
+        }
+        .activity-item:last-child { border-bottom: none; }
+        .activity-item:hover { background: rgba(255,107,53,0.03); }
+        .activity-avatar {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), #ff8c5a);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+            color: #070b14; flex-shrink: 0;
+        }
+        .activity-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+        .activity-exam { font-size: 11.5px; color: var(--muted2); }
+        .activity-meta { margin-left: auto; text-align: right; flex-shrink: 0; }
+        .activity-score { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+        .activity-time { font-size: 10.5px; color: var(--muted); }
+        .empty-state { padding: 32px; text-align: center; color: var(--muted2); font-size: 13px; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-mark">S</div>
+        <div class="logo-text">SkillMint</div>
+    </div>
+    <div class="sidebar-section">Main</div>
+    <a href="{% url 'accounts:admin_dashboard' %}" class="nav-item active"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="{% url 'exam_list' %}" class="nav-item"><span class="nav-icon">📋</span> Exams</a>
+    <a href="{% url 'question_list' %}" class="nav-item"><span class="nav-icon">❓</span> Questions</a>
+    <a href="{% url 'attempt_list' %}" class="nav-item"><span class="nav-icon">📝</span> Attempts</a>
+    <a href="{% url 'ai_generator' %}" class="nav-item"><span class="nav-icon">🤖</span> AI Generator</a>
+    <a href="{% url 'student_list' %}" class="nav-item"><span class="nav-icon">👥</span> Students</a>
+    <div class="sidebar-bottom">
+        <div class="user-info">
+            <div class="avatar">{{ user.username|first|upper }}</div>
+            <div>
+                <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+                <div class="user-role">Administrator</div>
+            </div>
+        </div>
+        <form method="POST" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">← Logout</button>
+        </form>
+    </div>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <div class="page-title">Dashboard</div>
+        <div class="topbar-actions">
+            <a href="{% url 'exam_create' %}" class="btn btn-outline">+ New Exam</a>
+            <a href="{% url 'ai_generator' %}" class="btn btn-ai">🤖 Generate Questions</a>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <div class="stats-grid">
+            <div class="stat-card c1">
+                <span class="stat-icon">📋</span>
+                <div class="stat-value">{{ total_exams }}</div>
+                <div class="stat-label">Total Exams</div>
+                <div class="stat-sub">{{ active_exams }} active</div>
+            </div>
+            <div class="stat-card c2">
+                <span class="stat-icon">👥</span>
+                <div class="stat-value">{{ total_students }}</div>
+                <div class="stat-label">Students</div>
+                <div class="stat-sub">Registered users</div>
+            </div>
+            <div class="stat-card c3">
+                <span class="stat-icon">📝</span>
+                <div class="stat-value">{{ total_attempts }}</div>
+                <div class="stat-label">Attempts</div>
+                <div class="stat-sub">All time</div>
+            </div>
+            <div class="stat-card c4">
+                <span class="stat-icon">✅</span>
+                <div class="stat-value">{{ pass_rate }}%</div>
+                <div class="stat-label">Pass Rate</div>
+                <div class="stat-sub">{{ total_questions }} questions total</div>
+            </div>
+        </div>
+
+        <div class="two-col">
+
+            <!-- Exams Table -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">All Exams</div>
+                    <a href="{% url 'exam_list' %}" class="panel-link">View all →</a>
+                </div>
+                {% if exams %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Exam</th>
+                            <th>Department</th>
+                            <th>Difficulty</th>
+                            <th>Questions</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exam in exams %}
+                        <tr>
+                            <td>
+                                <div class="exam-title">{{ exam.title }}</div>
+                                <div class="exam-topic">{{ exam.topic }} · {{ exam.duration_minutes }}min</div>
+                            </td>
+                            <td>
+                                {% if exam.department == 'all' %}
+                                <span class="badge badge-all">All Depts</span>
+                                {% else %}
+                                    {% for label in exam.get_department_labels %}
+                                        <span class="badge badge-dept">{{ label }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                            </td>
+                            <td><span class="badge badge-{{ exam.difficulty }}">{{ exam.get_difficulty_display }}</span></td>
+                            <td style="font-family:'DM Mono',monospace">{{ exam.questions.count }}</td>
+                            <td>
+                                {% if exam.is_active %}
+                                <span class="badge badge-active">Active</span>
+                                {% else %}
+                                <span class="badge badge-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-btns">
+                                    <a href="{% url 'exam_detail' exam.id %}" class="action-btn edit">View</a>
+                                    <a href="{% url 'exam_edit' exam.id %}" class="action-btn edit">Edit</a>
+                                    <a href="{% url 'question_list' %}?exam={{ exam.id }}" class="action-btn questions">Questions</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">No exams yet. <a href="{% url 'exam_create' %}" style="color:var(--teal)">Create one →</a></div>
+                {% endif %}
+            </div>
+
+            <!-- Right column -->
+            <div style="display:flex; flex-direction:column; gap:20px;">
+
+                <div class="panel">
+                    <div class="panel-header"><div class="panel-title">Quick Actions</div></div>
+                    <div class="quick-actions">
+                        <a href="{% url 'ai_generator' %}" class="quick-btn"><span class="qicon">🤖</span> AI Generate</a>
+                        <a href="{% url 'exam_create' %}" class="quick-btn"><span class="qicon">➕</span> New Exam</a>
+                        <a href="{% url 'student_list' %}" class="quick-btn"><span class="qicon">👥</span> Students</a>
+                        <a href="{% url 'attempt_list' %}" class="quick-btn"><span class="qicon">📊</span> Attempts</a>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">Recent Attempts</div>
+                        <a href="{% url 'attempt_list' %}" class="panel-link">All →</a>
+                    </div>
+                    <div class="activity-list">
+                        {% if recent_attempts %}
+                            {% for attempt in recent_attempts %}
+                            <div class="activity-item">
+                                <div class="activity-avatar">{{ attempt.student.username|first|upper }}</div>
+                                <div style="flex:1; min-width:0;">
+                                    <div class="activity-name">{{ attempt.student.get_full_name|default:attempt.student.username }}</div>
+                                    <div class="activity-exam">{{ attempt.exam.title|truncatechars:26 }}</div>
+                                </div>
+                                <div class="activity-meta">
+                                    {% if attempt.status == 'completed' %}
+                                        <div class="activity-score" style="color:{% if attempt.result == 'pass' %}var(--teal){% else %}var(--danger){% endif %}">
+                                            {% if attempt.percentage %}{{ attempt.percentage }}%{% else %}—{% endif %}
+                                        </div>
+                                    {% elif attempt.status == 'in_progress' %}
+                                        <span class="badge badge-progress">Live</span>
+                                    {% else %}
+                                        <span style="color:var(--muted);font-size:12px">Abandoned</span>
+                                    {% endif %}
+                                    <div class="activity-time">{{ attempt.start_time|timesince }} ago</div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                        <div class="empty-state">No attempts yet</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

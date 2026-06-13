@@ -1,0 +1,384 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Attempt — {{ attempt.student.username }}{% endblock %}
+{% block nav_attempts %}active{% endblock %}
+{% block page_title %}Attempt Detail{% endblock %}
+{% block breadcrumb %}
+<div class="breadcrumb">
+    <a href="{% url 'attempt_list' %}">Attempts</a>
+    <span>/</span>
+    {{ attempt.student.get_full_name|default:attempt.student.username }} — {{ attempt.exam.title|truncatechars:25 }}
+</div>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'attempt_list' %}" class="btn btn-outline">← Back</a>
+{% endblock %}
+
+{% block content %}
+<style>
+    .stat-row { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:24px; }
+    .stat-box {
+        background: var(--glass-bg); border: 1px solid var(--glass-border);
+        border-radius:14px; padding:16px 18px; position:relative; overflow:hidden;
+    }
+    .stat-box-label { font-size:10px; color:var(--muted2); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:6px; }
+    .stat-box-value { font-family:'Syne',sans-serif; font-weight:800; font-size:26px; line-height:1; }
+
+    .risk-badge {
+        display:inline-flex; align-items:center; gap:6px;
+        padding:5px 14px; border-radius:20px; font-size:12px; font-weight:700;
+        text-transform:uppercase; letter-spacing:0.5px;
+    }
+    .risk-high   { background:rgba(255,77,109,0.12);  color:var(--danger);  border:1px solid rgba(255,77,109,0.3); }
+    .risk-medium { background:rgba(245,166,35,0.12);  color:var(--warning); border:1px solid rgba(245,166,35,0.3); }
+    .risk-low    { background:rgba(0,212,170,0.12);   color:var(--teal);    border:1px solid rgba(0,212,170,0.25); }
+
+    .two-col { display:grid; grid-template-columns:1fr 300px; gap:18px; }
+    .left-col { display:flex; flex-direction:column; gap:18px; }
+    .right-col { display:flex; flex-direction:column; gap:18px; }
+
+    .section-card {
+        background: var(--glass-bg); border:1px solid var(--glass-border);
+        border-radius:14px; overflow:hidden;
+    }
+    .card-hdr {
+        padding:14px 20px; border-bottom:1px solid var(--glass-border);
+        display:flex; align-items:center; justify-content:space-between;
+    }
+    .card-hdr-title { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; }
+
+    /* Violation timeline */
+    .v-timeline { padding:16px 20px; display:flex; flex-direction:column; gap:0; }
+    .v-item {
+        display:flex; gap:14px; align-items:flex-start;
+        padding:12px 0; border-bottom:1px solid var(--glass-border); position:relative;
+    }
+    .v-item:last-child { border-bottom:none; }
+    .v-icon-wrap {
+        width:36px; height:36px; border-radius:10px; flex-shrink:0;
+        display:flex; align-items:center; justify-content:center; font-size:16px;
+    }
+    .v-icon-tab_switch      { background:rgba(59,130,246,0.12);  border:1px solid rgba(59,130,246,0.25); }
+    .v-icon-copy_paste      { background:rgba(245,166,35,0.12);  border:1px solid rgba(245,166,35,0.25); }
+    .v-icon-fullscreen_exit { background:rgba(148,163,184,0.1);  border:1px solid var(--glass-border); }
+    .v-icon-gaze_away       { background:rgba(0,212,170,0.10);   border:1px solid rgba(0,212,170,0.2); }
+    .v-icon-multiple_faces  { background:rgba(255,77,109,0.12);  border:1px solid rgba(255,77,109,0.25); }
+    .v-icon-device_detected { background:rgba(255,77,109,0.18);  border:1px solid rgba(255,77,109,0.35); }
+    .v-icon-unknown         { background:rgba(148,163,184,0.1);  border:1px solid var(--glass-border); }
+
+    .v-label { font-size:13px; font-weight:600; color:var(--text); margin-bottom:3px; }
+    .v-time  { font-size:11px; color:var(--muted2); font-family:'DM Mono',monospace; }
+    .v-warn  { font-size:11px; color:var(--danger); margin-top:3px; }
+
+    .snap-thumb {
+        width:60px; height:45px; border-radius:6px; object-fit:cover;
+        border:1px solid var(--glass-border); cursor:pointer; flex-shrink:0;
+        margin-left:auto; transition:transform 0.2s;
+    }
+    .snap-thumb:hover { transform:scale(1.08); }
+
+    /* Snapshot lightbox */
+    #snap-lightbox {
+        display:none; position:fixed; inset:0; z-index:9999;
+        background:rgba(0,0,0,0.9); align-items:center; justify-content:center;
+        backdrop-filter:blur(8px);
+    }
+    #snap-lightbox.show { display:flex; }
+    #snap-lightbox img { max-width:80vw; max-height:80vh; border-radius:12px; }
+    #snap-lightbox-close {
+        position:absolute; top:24px; right:24px; font-size:28px; color:white;
+        cursor:pointer; background:none; border:none; line-height:1;
+    }
+
+    /* Answer review */
+    .ans-item { padding:16px 20px; border-bottom:1px solid var(--glass-border); }
+    .ans-item:last-child { border-bottom:none; }
+    .ans-q { font-size:13.5px; font-weight:500; margin-bottom:10px; line-height:1.5; }
+    .ans-boxes { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .ans-box { border-radius:10px; padding:10px 12px; font-size:12.5px; }
+    .ans-box-label { font-size:10px; text-transform:uppercase; letter-spacing:0.6px; color:var(--muted2); margin-bottom:4px; }
+    .ans-correct-box   { background:rgba(0,212,170,0.06);  border:1px solid rgba(0,212,170,0.2); }
+    .ans-wrong-box     { background:rgba(255,77,109,0.06);  border:1px solid rgba(255,77,109,0.2); }
+    .ans-expected-box  { background:rgba(0,212,170,0.04);  border:1px solid rgba(0,212,170,0.15); }
+    .ans-mark { font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; }
+    .ans-mark.pass { background:rgba(0,212,170,0.12); color:var(--teal); }
+    .ans-mark.fail { background:rgba(255,77,109,0.12); color:var(--danger); }
+
+    /* Info rows */
+    .info-r { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--glass-border); font-size:13px; }
+    .info-r:last-child { border-bottom:none; }
+    .info-k { color:var(--muted2); }
+
+    .empty-v { padding:28px; text-align:center; color:var(--muted2); font-size:13px; }
+
+    /* violation type icon mapping */
+    .vtype-tab_switch::before      { content:'🔄'; }
+    .vtype-copy_paste::before      { content:'📋'; }
+    .vtype-fullscreen_exit::before { content:'🖥️'; }
+    .vtype-gaze_away::before       { content:'👁️'; }
+    .vtype-multiple_faces::before  { content:'👥'; }
+    .vtype-device_detected::before { content:'📱'; }
+    .vtype-unknown::before         { content:'⚠️'; }
+</style>
+
+<!-- Snapshot Lightbox -->
+<div id="snap-lightbox" onclick="closeLightbox()">
+    <button id="snap-lightbox-close" onclick="closeLightbox()">✕</button>
+    <img id="snap-lightbox-img" src="" alt="Violation snapshot">
+</div>
+
+<!-- ── STAT ROW ── -->
+<div class="stat-row">
+    <div class="stat-box">
+        <div class="stat-box-label">Score</div>
+        <div class="stat-box-value" style="color:{% if attempt.result == 'pass' %}var(--teal){% else %}var(--danger){% endif %}">
+            {{ attempt.score|default:"—" }}{% if attempt.score %}<span style="font-size:14px;color:var(--muted2)">/{{ attempt.exam.total_marks }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-box-label">Percentage</div>
+        <div class="stat-box-value" style="color:var(--accent2)">
+            {{ attempt.percentage|default:"—" }}{% if attempt.percentage %}<span style="font-size:14px">%</span>{% endif %}
+        </div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-box-label">Duration</div>
+        <div class="stat-box-value" style="color:var(--warning)">
+            {% if attempt.get_duration %}{{ attempt.get_duration|floatformat:0 }}<span style="font-size:14px">m</span>{% else %}—{% endif %}
+        </div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-box-label">Violations</div>
+        <div class="stat-box-value" style="color:{% if violations %}var(--danger){% else %}var(--teal){% endif %}">
+            {{ violations|length }}
+        </div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-box-label">Risk Level</div>
+        <div style="margin-top:4px">
+            <span class="risk-badge risk-{{ risk }}">
+                {% if risk == 'high' %}🔴{% elif risk == 'medium' %}🟡{% else %}🟢{% endif %}
+                {{ risk|upper }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- ── MAIN GRID ── -->
+<div class="two-col">
+    <div class="left-col">
+
+        <!-- Violation Timeline -->
+        <div class="section-card">
+            <div class="card-hdr">
+                <div class="card-hdr-title">🚨 Violation Timeline</div>
+                <span style="font-size:12px; color:var(--muted2)">
+                    {{ violations|length }} violation{{ violations|length|pluralize }} · {{ attempt.tab_switches }} tab switch{{ attempt.tab_switches|pluralize:"es" }}
+                </span>
+            </div>
+            {% if violations %}
+            <div class="v-timeline">
+                {% for v in violations %}
+                <div class="v-item">
+                    <div class="v-icon-wrap v-icon-{{ v.type }}">
+                        <span class="vtype-{{ v.type }}"></span>
+                    </div>
+                    <div style="flex:1; min-width:0">
+                        <div class="v-label">{{ v.label }}</div>
+                        <div class="v-time">{{ v.timestamp }}</div>
+                        {% if v.warning_count %}
+                        <div class="v-warn">Warning {{ v.warning_count }} of {{ attempt.exam.passing_marks|default:2 }}</div>
+                        {% endif %}
+                    </div>
+                    {% if v.has_snapshot and v.snapshot %}
+                    <img class="snap-thumb"
+                         src="{{ v.snapshot }}"
+                         alt="Snapshot"
+                         onclick="openLightbox('{{ v.snapshot }}')"
+                         title="Click to enlarge snapshot">
+                    {% else %}
+                    <div style="width:60px; height:45px; border-radius:6px; background:var(--glass-border); display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-left:auto;">
+                        <span style="font-size:10px; color:var(--muted2)">No snap</span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-v">✅ No violations recorded for this attempt</div>
+            {% endif %}
+        </div>
+
+        <!-- Answer Review -->
+        <div class="section-card">
+            <div class="card-hdr">
+                <div class="card-hdr-title">📝 Answer Review</div>
+                <span style="font-size:12px; color:var(--muted2)">{{ answers.count }} question{{ answers.count|pluralize }}</span>
+            </div>
+            {% if answers %}
+            {% for answer in answers %}
+            <div class="ans-item">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:10px">
+                    <div class="ans-q">Q{{ forloop.counter }}. {{ answer.question.question_text }}</div>
+                    <span class="ans-mark {% if answer.is_correct %}pass{% else %}fail{% endif %}" style="flex-shrink:0">
+                        {% if answer.is_correct %}✓ +{{ answer.marks_obtained }}{% else %}✗ 0{% endif %}
+                    </span>
+                </div>
+                <div class="ans-boxes">
+                    <div class="ans-box {% if answer.is_correct %}ans-correct-box{% else %}ans-wrong-box{% endif %}">
+                        <div class="ans-box-label">Student's Answer</div>
+                        <div style="color:{% if answer.is_correct %}var(--teal){% else %}var(--danger){% endif %}">
+                            {{ answer.answer_text|default:"(no answer)" }}
+                        </div>
+                    </div>
+                    <div class="ans-box ans-expected-box">
+                        <div class="ans-box-label">Correct Answer</div>
+                        <div style="color:var(--teal)">{{ answer.question.correct_answer }}</div>
+                    </div>
+                </div>
+                {% if answer.question.explanation and not answer.is_correct %}
+                <div style="margin-top:8px; font-size:12px; color:var(--muted2); background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.15); border-radius:8px; padding:8px 12px;">
+                    💡 {{ answer.question.explanation }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-v">No answers recorded.</div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <div class="right-col">
+
+        <!-- Student Info -->
+        <div class="section-card">
+            <div class="card-hdr"><div class="card-hdr-title">Student</div></div>
+            <div style="padding:14px 18px; display:flex; flex-direction:column; gap:0">
+                <div class="info-r">
+                    <span class="info-k">Name</span>
+                    <span style="font-weight:500">{{ attempt.student.get_full_name|default:"—" }}</span>
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Username</span>
+                    <span style="font-family:'DM Mono',monospace; font-size:12px">{{ attempt.student.username }}</span>
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Email</span>
+                    <span style="font-size:12px; color:var(--muted2)">{{ attempt.student.email|default:"—" }}</span>
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Department</span>
+                    <span style="font-size:12px">{{ attempt.student.department|upper|default:"—" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attempt Info -->
+        <div class="section-card">
+            <div class="card-hdr"><div class="card-hdr-title">Attempt Info</div></div>
+            <div style="padding:14px 18px; display:flex; flex-direction:column; gap:0">
+                <div class="info-r">
+                    <span class="info-k">Exam</span>
+                    <span style="font-size:12px; text-align:right; max-width:160px">{{ attempt.exam.title }}</span>
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Status</span>
+                    {% if attempt.status == 'completed' %}
+                    <span class="badge badge-active">Completed</span>
+                    {% elif attempt.status == 'in_progress' %}
+                    <span class="badge badge-progress">In Progress</span>
+                    {% else %}
+                    <span class="badge badge-inactive">Abandoned</span>
+                    {% endif %}
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Result</span>
+                    {% if attempt.result == 'pass' %}
+                    <span style="color:var(--teal); font-weight:700">✓ PASS</span>
+                    {% elif attempt.result == 'fail' %}
+                    <span style="color:var(--danger); font-weight:700">✗ FAIL</span>
+                    {% else %}
+                    <span style="color:var(--muted2)">—</span>
+                    {% endif %}
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Started</span>
+                    <span style="font-size:12px; color:var(--muted2)">{{ attempt.start_time|date:"d M Y, H:i" }}</span>
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Ended</span>
+                    <span style="font-size:12px; color:var(--muted2)">{{ attempt.end_time|date:"d M Y, H:i"|default:"—" }}</span>
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Proctored</span>
+                    <span>{% if attempt.exam.enable_proctoring %}✅ Yes{% else %}❌ No{% endif %}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Integrity Summary -->
+        <div class="section-card">
+            <div class="card-hdr"><div class="card-hdr-title">🔍 Integrity Summary</div></div>
+            <div style="padding:14px 18px; display:flex; flex-direction:column; gap:0">
+                <div class="info-r">
+                    <span class="info-k">Tab switches</span>
+                    <span style="font-family:'DM Mono',monospace; color:{% if attempt.tab_switches > 0 %}var(--danger){% else %}var(--teal){% endif %}">
+                        {{ attempt.tab_switches }}
+                    </span>
+                </div>
+                <div class="info-r">
+                    <span class="info-k">Total violations</span>
+                    <span style="font-family:'DM Mono',monospace; color:{% if violations %}var(--danger){% else %}var(--teal){% endif %}">
+                        {{ violations|length }}
+                    </span>
+                </div>
+                {% for v in violations %}
+                <div class="info-r">
+                    <span class="info-k" style="font-size:12px">{{ v.label }}</span>
+                    <span style="font-size:11px; color:var(--danger); font-family:'DM Mono',monospace">×1</span>
+                </div>
+                {% endfor %}
+                <div class="info-r" style="margin-top:4px; padding-top:12px; border-top:1px solid var(--glass-border)">
+                    <span class="info-k">Risk level</span>
+                    <span class="risk-badge risk-{{ risk }}">{{ risk|upper }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="section-card">
+            <div class="card-hdr"><div class="card-hdr-title">Actions</div></div>
+            <div style="padding:14px 18px; display:flex; flex-direction:column; gap:8px">
+                <a href="{% url 'student_detail' attempt.student.id %}" class="btn btn-outline" style="justify-content:center; font-size:13px">
+                    👤 View Student Profile
+                </a>
+                <a href="{% url 'attempt_list' %}?exam={{ attempt.exam.id }}" class="btn btn-outline" style="justify-content:center; font-size:13px">
+                    📋 All Attempts for This Exam
+                </a>
+                {% if attempt.status == 'in_progress' %}
+                <form method="POST" action="{% url 'attempt_list' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger" style="width:100%; justify-content:center; font-size:13px">
+                        ⛔ Force Submit
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function openLightbox(src) {
+    document.getElementById('snap-lightbox-img').src = src;
+    document.getElementById('snap-lightbox').classList.add('show');
+}
+function closeLightbox() {
+    document.getElementById('snap-lightbox').classList.remove('show');
+    document.getElementById('snap-lightbox-img').src = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+</script>
+{% endblock %}

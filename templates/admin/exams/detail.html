@@ -1,0 +1,383 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}{{ exam.title }} — Analytics{% endblock %}
+{% block nav_exams %}active{% endblock %}
+{% block page_title %}{{ exam.title }}{% endblock %}
+{% block breadcrumb %}
+<div class="breadcrumb"><a href="{% url 'exam_list' %}">Exams</a> <span>/</span> {{ exam.title|truncatechars:30 }}</div>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'question_list' %}?exam={{ exam.id }}" class="btn btn-outline">❓ Questions ({{ exam.questions.count }})</a>
+<a href="{% url 'question_add' %}?exam={{ exam.id }}" class="btn btn-teal">+ Add Question</a>
+<a href="{% url 'exam_edit' exam.id %}" class="btn btn-primary">✏️ Edit Exam</a>
+<a href="{% url 'export_exam_results_csv' exam.pk %}" class="btn btn-outline">⬇ Export CSV</a>
+{% endblock %}
+
+{% block content %}
+<style>
+    .analytics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+    .stat-card {
+        background: var(--glass-bg); backdrop-filter: blur(10px);
+        border: 1px solid var(--glass-border); border-radius: 14px;
+        padding: 18px 20px; position: relative; overflow: hidden;
+    }
+    .stat-card::after {
+        content: ''; position: absolute; top: -20px; right: -20px;
+        width: 70px; height: 70px; border-radius: 50%; opacity: 0.07; filter: blur(16px);
+    }
+    .stat-card.c-teal::after   { background: var(--teal); }
+    .stat-card.c-blue::after   { background: var(--accent2); }
+    .stat-card.c-orange::after { background: var(--accent); }
+    .stat-card.c-warn::after   { background: var(--warning); }
+    .stat-label { font-size: 11px; color: var(--muted2); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 8px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; }
+    .stat-card.c-teal   .stat-value { color: var(--teal); }
+    .stat-card.c-blue   .stat-value { color: var(--accent2); }
+    .stat-card.c-orange .stat-value { color: var(--accent); }
+    .stat-card.c-warn   .stat-value { color: var(--warning); }
+    .stat-sub { font-size: 11.5px; color: var(--muted2); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-border); }
+
+    .main-grid { display: grid; grid-template-columns: 1fr 310px; gap: 18px; }
+    .left-col { display: flex; flex-direction: column; gap: 18px; }
+    .right-col { display: flex; flex-direction: column; gap: 18px; }
+
+    .chart-card {
+        background: var(--glass-bg); border: 1px solid var(--glass-border);
+        border-radius: 14px; overflow: hidden;
+    }
+    .card-header {
+        padding: 14px 20px; border-bottom: 1px solid var(--glass-border);
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; }
+    .card-body { padding: 20px; }
+
+    .pass-fail-bar { height: 10px; border-radius: 6px; background: var(--glass-border); overflow: hidden; margin: 8px 0; }
+    .pass-fill { height: 100%; border-radius: 6px; background: var(--teal); transition: width 0.6s ease; }
+
+    .attempt-row {
+        display: flex; align-items: center; gap: 12px;
+        padding: 10px 18px; border-bottom: 1px solid var(--glass-border); transition: background 0.15s;
+    }
+    .attempt-row:last-child { border-bottom: none; }
+    .attempt-row:hover { background: rgba(255,107,53,0.03); }
+    .avatar-sm {
+        width: 32px; height: 32px; border-radius: 8px;
+        background: linear-gradient(135deg, var(--accent), #ff8c5a);
+        display: flex; align-items: center; justify-content: center;
+        font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px;
+        color: #070b14; flex-shrink: 0;
+    }
+    .att-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 1px; }
+    .att-time { font-size: 11px; color: var(--muted2); }
+    .att-score { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; margin-left: auto; flex-shrink: 0; }
+
+    .score-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--glass-border); font-size: 13px; }
+    .score-row:last-child { border-bottom: none; }
+    .rank-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted2); width: 20px; flex-shrink: 0; }
+    .score-bar-wrap { flex: 1; height: 6px; border-radius: 3px; background: var(--glass-border); overflow: hidden; }
+    .score-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent2), var(--teal)); }
+
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--glass-border); font-size: 13px; }
+    .info-row:last-child { border-bottom: none; }
+    .info-key { color: var(--muted2); }
+
+    .empty-msg { padding: 28px; text-align: center; color: var(--muted2); font-size: 13px; }
+
+    .btn-danger-sm {
+        padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+        background: rgba(255,77,109,0.08); border: 1px solid rgba(255,77,109,0.25);
+        color: var(--danger); cursor: pointer; transition: all 0.2s;
+    }
+    .btn-danger-sm:hover { background: var(--danger); color: white; }
+</style>
+
+<!-- Stat Cards -->
+<div class="analytics-grid">
+    <div class="stat-card c-teal">
+        <div class="stat-label">Pass Rate</div>
+        <div class="stat-value">{{ pass_rate }}<span style="font-size:16px">%</span></div>
+        <div class="stat-sub">{{ passed }} passed · {{ failed }} failed</div>
+    </div>
+    <div class="stat-card c-blue">
+        <div class="stat-label">Total Attempts</div>
+        <div class="stat-value">{{ total_attempts }}</div>
+        <div class="stat-sub">{{ completed }} completed · {{ in_progress }} live</div>
+    </div>
+    <div class="stat-card c-orange">
+        <div class="stat-label">Avg Score</div>
+        <div class="stat-value">{{ avg_score }}<span style="font-size:16px">%</span></div>
+        <div class="stat-sub">High: {{ max_score }}% · Low: {{ min_score }}%</div>
+    </div>
+    <div class="stat-card c-warn">
+        <div class="stat-label">Questions</div>
+        <div class="stat-value">{{ exam.questions.count }}</div>
+        <div class="stat-sub">{{ exam.total_marks }} marks · {{ exam.passing_marks }} to pass</div>
+    </div>
+</div>
+
+<div class="main-grid">
+    <div class="left-col">
+
+        <!-- Score Distribution Chart -->
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="card-title">Score distribution</div>
+                <span style="font-size:11px; color:var(--muted2)">{{ completed }} completed attempts</span>
+            </div>
+            <div class="card-body">
+                {% if completed %}
+                <div style="position:relative; height:220px;">
+                    <canvas id="distChart"></canvas>
+                </div>
+                {% else %}
+                <div class="empty-msg">No completed attempts yet</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Pass vs Fail + Score Breakdown -->
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="card-title">Pass / fail breakdown</div>
+            </div>
+            <div class="card-body" style="display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start">
+                <div>
+                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px">
+                        <span style="color:var(--teal)">✓ Passed</span>
+                        <span style="font-family:'DM Mono',monospace">{{ passed }}</span>
+                    </div>
+                    <div class="pass-fail-bar">
+                        <div class="pass-fill" style="width:{% if completed %}{% widthratio passed completed 100 %}%{% else %}0%{% endif %}"></div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:12px; margin-bottom:6px">
+                        <span style="color:var(--danger)">✗ Failed</span>
+                        <span style="font-family:'DM Mono',monospace">{{ failed }}</span>
+                    </div>
+                    <div class="pass-fail-bar">
+                        <div class="pass-fill" style="background:var(--danger); width:{% if completed %}{% widthratio failed completed 100 %}%{% else %}0%{% endif %}"></div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:12px; margin-bottom:6px">
+                        <span style="color:var(--accent2)">⟳ In Progress</span>
+                        <span style="font-family:'DM Mono',monospace">{{ in_progress }}</span>
+                    </div>
+                    <div class="pass-fail-bar">
+                        <div class="pass-fill" style="background:var(--accent2); width:{% if total_attempts %}{% widthratio in_progress total_attempts 100 %}%{% else %}0%{% endif %}"></div>
+                    </div>
+                </div>
+                <div>
+                    {% if completed %}
+                    <div style="position:relative; height:160px;">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                    {% else %}
+                    <div style="color:var(--muted2); font-size:13px; padding-top:20px">No data yet</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Attempts Table -->
+        <div class="chart-card">
+            <div class="card-header">
+                <div class="card-title">Recent attempts</div>
+                <a href="{% url 'attempt_list' %}?exam={{ exam.id }}" style="font-size:12px; color:var(--muted2); text-decoration:none">All →</a>
+            </div>
+            {% if recent_attempts %}
+            {% for a in recent_attempts %}
+            <div class="attempt-row">
+                <div class="avatar-sm">{{ a.student.username|first|upper }}</div>
+                <div style="flex:1; min-width:0">
+                    <div class="att-name">{{ a.student.get_full_name|default:a.student.username }}</div>
+                    <div class="att-time">{{ a.start_time|timesince }} ago</div>
+                </div>
+                {% if a.status == 'completed' %}
+                    <div class="att-score" style="color:{% if a.result == 'pass' %}var(--teal){% else %}var(--danger){% endif %}">
+                        {{ a.percentage|default:"—" }}{% if a.percentage %}%{% endif %}
+                    </div>
+                    <span class="badge {% if a.result == 'pass' %}badge-active{% else %}badge-inactive{% endif %}" style="font-size:10px">
+                        {% if a.result == 'pass' %}Pass{% else %}Fail{% endif %}
+                    </span>
+                {% elif a.status == 'in_progress' %}
+                    <span class="badge badge-progress" style="font-size:10px">Live</span>
+                {% else %}
+                    <span style="font-size:11px; color:var(--muted)">Abandoned</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-msg">No attempts yet</div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <div class="right-col">
+
+        <!-- Exam Info -->
+        <div class="chart-card">
+            <div class="card-header"><div class="card-title">Exam info</div></div>
+            <div class="card-body" style="padding:14px 18px">
+                <div class="info-row"><span class="info-key">Topic</span><span>{{ exam.topic }}</span></div>
+                <div class="info-row">
+                    <span class="info-key">Difficulty</span>
+                    <span class="badge badge-{{ exam.difficulty }}">{{ exam.get_difficulty_display }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Duration</span>
+                    <span style="font-family:'DM Mono',monospace">{{ exam.duration_minutes }} min</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Total marks</span>
+                    <span style="font-family:'DM Mono',monospace">{{ exam.total_marks }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Pass mark</span>
+                    <span style="font-family:'DM Mono',monospace">{{ exam.passing_marks }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Status</span>
+                    {% if exam.is_active %}<span class="badge badge-active">Active</span>
+                    {% else %}<span class="badge badge-inactive">Inactive</span>{% endif %}
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Departments</span>
+                    <div style="display:flex; flex-wrap:wrap; gap:3px; justify-content:flex-end; max-width:170px">
+                        {% if exam.departments %}
+                            {% for label in exam.get_department_labels %}
+                            <span class="badge badge-mcq" style="font-size:10px; padding:2px 7px">{{ label }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="badge badge-inactive">All Depts</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Proctoring</span>
+                    <span>{% if exam.enable_proctoring %}✅ On{% else %}❌ Off{% endif %}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Randomize</span>
+                    <span>{% if exam.randomize_questions %}✅ Yes{% else %}❌ No{% endif %}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-key">Created</span>
+                    <span style="font-size:12px; color:var(--muted2)">{{ exam.created_at|date:"d M Y" }}</span>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:7px; margin-top:14px; padding-top:12px; border-top:1px solid var(--glass-border)">
+                    <form method="POST" action="{% url 'exam_toggle' exam.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline" style="width:100%; justify-content:center; font-size:13px">
+                            {% if exam.is_active %}⏸ Deactivate{% else %}▶ Activate{% endif %}
+                        </button>
+                    </form>
+                    <form method="POST" action="{% url 'exam_delete' exam.id %}" onsubmit="return confirm('Permanently delete this exam and all its data?')">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger" style="width:100%; justify-content:center; font-size:13px">🗑 Delete Exam</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Performers -->
+        <div class="chart-card">
+            <div class="card-header"><div class="card-title">Top performers</div></div>
+            <div class="card-body" style="padding:12px 18px">
+                {% if top_students %}
+                {% for a in top_students %}
+                <div class="score-row">
+                    <span class="rank-num">#{{ forloop.counter }}</span>
+                    <div class="avatar-sm" style="width:26px; height:26px; font-size:10px; border-radius:6px">{{ a.student.username|first|upper }}</div>
+                    <span style="flex:1; font-size:13px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">
+                        {{ a.student.get_full_name|default:a.student.username }}
+                    </span>
+                    <div class="score-bar-wrap" style="width:60px; flex:none">
+                        <div class="score-bar-fill" style="width:{% if a.percentage %}{{ a.percentage }}%{% else %}0%{% endif %}"></div>
+                    </div>
+                    <span style="font-family:'DM Mono',monospace; font-size:12px; color:var(--teal); width:40px; text-align:right">{{ a.percentage|default:"—" }}{% if a.percentage %}%{% endif %}</span>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-msg" style="padding:16px">No completed attempts yet</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% if completed %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const buckets = [{{ score_buckets|join:',' }}];
+const labels  = [{% for l in score_labels %}'{{ l }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+
+const barColors   = ['#ff4d6d','#f5a623','#0099ff','#00d4aa','#00d4aa'];
+const barColorsFade = barColors.map(c => c + '33');
+
+new Chart(document.getElementById('distChart'), {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Students',
+            data: buckets,
+            backgroundColor: barColors,
+            borderColor: barColors,
+            borderWidth: 1,
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` ${ctx.parsed.y} student${ctx.parsed.y !== 1 ? 's' : ''}`
+                }
+            }
+        },
+        scales: {
+            x: {
+                ticks: { color: '#6a80a0', font: { size: 12 } },
+                grid: { color: 'rgba(255,255,255,0.04)' }
+            },
+            y: {
+                ticks: { color: '#6a80a0', stepSize: 1, font: { size: 12 } },
+                grid: { color: 'rgba(255,255,255,0.04)' },
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Passed', 'Failed'],
+        datasets: [{
+            data: [{{ passed }}, {{ failed }}],
+            backgroundColor: ['#00d4aa', '#ff4d6d'],
+            borderWidth: 0,
+            hoverOffset: 4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` ${ctx.label}: ${ctx.parsed}`
+                }
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

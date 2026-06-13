@@ -1,0 +1,228 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Questions — SkillMint{% endblock %}
+{% block nav_questions %}active{% endblock %}
+{% block page_title %}Questions{% endblock %}
+
+{% block topbar_actions %}
+<div style="display: flex; gap: 12px;">
+    <a href="{% url 'ai_generator' %}" class="btn-glass-teal" style="padding: 10px 20px; border-radius: 12px; font-weight: 700; text-decoration: none; font-size: 13px; transition: 0.3s; border: 1px solid rgba(0, 242, 173, 0.2); background: rgba(0, 242, 173, 0.1); color: #00f2ad;">
+        🤖 AI Generate
+    </a>
+    <a href="{% url 'question_add' %}{% if selected_exam %}?exam={{ selected_exam }}{% endif %}" class="btn-glass-admin" style="padding: 10px 20px; border-radius: 12px; font-weight: 700; text-decoration: none; font-size: 13px; transition: 0.3s; border: 1px solid rgba(255, 140, 66, 0.2); background: var(--accent-glow); color: var(--accent-primary);">
+        + Add Question
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .badge-mcq { background: rgba(59,130,246,0.1); color: #3b82f6; border: 1px solid rgba(59,130,246,0.2); }
+    .badge-tf  { background: rgba(168,85,247,0.1);  color: #a855f7; border: 1px solid rgba(168,85,247,0.2); }
+    .badge-sa  { background: rgba(234,179,8,0.1);   color: #eab308; border: 1px solid rgba(234,179,8,0.2); }
+
+    .btn-glass-teal:hover  { background: #00f2ad !important; color: #000 !important; box-shadow: 0 0 20px rgba(0,242,173,0.3); }
+    .btn-glass-admin:hover { background: var(--accent-primary) !important; color: #000 !important; }
+
+    /* Options list inside question cell */
+    .options-list {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .option-pill {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 12.5px;
+        color: rgba(255,255,255,0.6);
+        line-height: 1.45;
+    }
+
+    .option-pill.is-correct {
+        color: #00f2ad;
+        font-weight: 600;
+    }
+
+    .option-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px; height: 18px;
+        border-radius: 5px;
+        font-size: 10px;
+        font-weight: 700;
+        flex-shrink: 0;
+        margin-top: 1px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.1);
+        color: rgba(255,255,255,0.5);
+    }
+
+    .option-pill.is-correct .option-key {
+        background: rgba(0,242,173,0.15);
+        border-color: rgba(0,242,173,0.4);
+        color: #00f2ad;
+    }
+
+    .q-row td { vertical-align: top; }
+</style>
+
+<!-- Filter Bar -->
+<div style="margin-bottom:28px; background:rgba(255,255,255,0.02); padding:18px 20px; border-radius:18px; border:1px solid var(--border-glass); backdrop-filter:blur(10px);">
+    <form method="GET" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <select name="exam" style="min-width:240px; background:rgba(255,255,255,0.03); border:1px solid var(--border-glass); color:#fff; padding:10px 14px; border-radius:12px; outline:none;">
+            <option value="">All Exams</option>
+            {% for exam in exams %}
+            <option value="{{ exam.id }}" {% if selected_exam == exam.id|stringformat:"s" %}selected{% endif %}>{{ exam.title }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="type" style="min-width:180px; background:rgba(255,255,255,0.03); border:1px solid var(--border-glass); color:#fff; padding:10px 14px; border-radius:12px; outline:none;">
+            <option value="">All Types</option>
+            <option value="mcq"          {% if selected_type == 'mcq' %}selected{% endif %}>Multiple Choice</option>
+            <option value="true_false"   {% if selected_type == 'true_false' %}selected{% endif %}>True/False</option>
+            <option value="short_answer" {% if selected_type == 'short_answer' %}selected{% endif %}>Short Answer</option>
+        </select>
+
+        <button type="submit" style="padding:10px 24px; background:var(--accent-glow); border:1px solid rgba(255,140,66,0.2); color:var(--accent-primary); border-radius:12px; font-weight:600; cursor:pointer;">
+            Filter
+        </button>
+
+        {% if selected_exam or selected_type %}
+        <a href="{% url 'question_list' %}" style="color:#ff4d6d; text-decoration:none; font-size:14px; font-weight:500; padding:10px 15px; border:1px solid rgba(255,77,109,0.2); border-radius:12px; background:rgba(255,77,109,0.05);">
+            ✕ Clear
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Questions Table -->
+<div class="panel" style="background:var(--card-glass); border-radius:20px; border:1px solid var(--border-glass); overflow:hidden; backdrop-filter:blur(20px);">
+    {% if questions %}
+    <table style="width:100%; border-collapse:collapse;">
+        <thead>
+            <tr style="border-bottom:1px solid var(--border-glass);">
+                <th style="padding:16px 20px; text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; white-space:nowrap;">#</th>
+                <th style="padding:16px 20px; text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px;">Question &amp; Options</th>
+                <th style="padding:16px 20px; text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; white-space:nowrap;">Exam</th>
+                <th style="padding:16px 20px; text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; white-space:nowrap;">Type</th>
+                <th style="padding:16px 20px; text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; white-space:nowrap;">Marks</th>
+                <th style="padding:16px 20px; text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; white-space:nowrap;">Difficulty</th>
+                <th style="padding:16px 20px; text-align:right; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; white-space:nowrap;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for q in questions %}
+            <tr class="q-row" style="border-bottom:1px solid rgba(255,255,255,0.04);"
+                onmouseover="this.style.background='rgba(255,255,255,0.015)'"
+                onmouseout="this.style.background='transparent'">
+
+                <!-- # -->
+                <td style="padding:20px; color:var(--text-muted); font-size:13px; font-family:'DM Mono',monospace; white-space:nowrap;">
+                    {{ q.order }}
+                </td>
+
+                <!-- Question text + options -->
+                <td style="padding:20px; width:100%;">
+                    <div style="font-weight:500; color:#fff; line-height:1.6; font-size:14px; margin-bottom:{% if q.options %}8px{% else %}0{% endif %};">
+                        {{ q.question_text }}
+                    </div>
+
+                    {% if q.question_type == 'mcq' and q.options %}
+                    <div class="options-list">
+                        {% for opt in q.options %}
+                        <div class="option-pill {% if opt == q.correct_answer %}is-correct{% endif %}">
+                            <span class="option-key">
+                                {% if forloop.counter == 1 %}A
+                                {% elif forloop.counter == 2 %}B
+                                {% elif forloop.counter == 3 %}C
+                                {% elif forloop.counter == 4 %}D
+                                {% else %}{{ forloop.counter }}{% endif %}
+                            </span>
+                            <span>{{ opt }}{% if opt == q.correct_answer %} ✓{% endif %}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% elif q.question_type == 'true_false' %}
+                    <div class="options-list">
+                        <div class="option-pill {% if q.correct_answer == 'True' %}is-correct{% endif %}">
+                            <span class="option-key">T</span>
+                            <span>True{% if q.correct_answer == 'True' %} ✓{% endif %}</span>
+                        </div>
+                        <div class="option-pill {% if q.correct_answer == 'False' %}is-correct{% endif %}">
+                            <span class="option-key">F</span>
+                            <span>False{% if q.correct_answer == 'False' %} ✓{% endif %}</span>
+                        </div>
+                    </div>
+
+                    {% elif q.question_type == 'short_answer' %}
+                    <div style="margin-top:8px; font-size:12.5px; color:rgba(255,255,255,0.4); font-style:italic;">
+                        Expected: <span style="color:#00f2ad; font-style:normal; font-weight:500;">{{ q.correct_answer }}</span>
+                    </div>
+                    {% endif %}
+
+                    {% if q.explanation %}
+                    <div style="margin-top:10px; padding:8px 12px; background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.15); border-radius:8px; font-size:12px; color:rgba(255,255,255,0.45); line-height:1.5;">
+                        💡 {{ q.explanation }}
+                    </div>
+                    {% endif %}
+                </td>
+
+                <!-- Exam -->
+                <td style="padding:20px; white-space:nowrap;">
+                    <div style="font-size:12px; color:var(--accent-primary); font-weight:600;">{{ q.exam.title|truncatechars:22 }}</div>
+                </td>
+
+                <!-- Type -->
+                <td style="padding:20px; white-space:nowrap;">
+                    {% if q.question_type == 'mcq' %}
+                        <span class="badge badge-mcq" style="padding:4px 10px; border-radius:8px; font-size:11px; font-weight:700;">MCQ</span>
+                    {% elif q.question_type == 'true_false' %}
+                        <span class="badge badge-tf"  style="padding:4px 10px; border-radius:8px; font-size:11px; font-weight:700;">T/F</span>
+                    {% else %}
+                        <span class="badge badge-sa"  style="padding:4px 10px; border-radius:8px; font-size:11px; font-weight:700;">Short</span>
+                    {% endif %}
+                </td>
+
+                <!-- Marks -->
+                <td style="padding:20px; font-family:'DM Mono',monospace; font-size:13px; white-space:nowrap;">
+                    {{ q.marks }}
+                </td>
+
+                <!-- Difficulty -->
+                <td style="padding:20px; white-space:nowrap;">
+                    <span class="badge badge-{{ q.difficulty }}" style="padding:4px 10px; border-radius:8px; font-size:11px; font-weight:700;">
+                        {{ q.get_difficulty_display }}
+                    </span>
+                </td>
+
+                <!-- Delete -->
+                <td style="padding:20px; text-align:right; white-space:nowrap;">
+                    <form method="POST" action="{% url 'question_delete' q.id %}" onsubmit="return confirm('Delete this question?')" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" style="padding:7px 16px; border-radius:10px; border:1px solid rgba(255,77,109,0.25); background:rgba(255,77,109,0.06); color:#ff4d6d; font-size:12px; font-weight:600; cursor:pointer; transition:0.2s;"
+                            onmouseover="this.style.background='rgba(255,77,109,0.15)'"
+                            onmouseout="this.style.background='rgba(255,77,109,0.06)'">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% else %}
+    <div style="padding:80px 20px; text-align:center;">
+        <div style="font-size:48px; margin-bottom:20px; opacity:0.4;">❓</div>
+        <p style="color:var(--text-muted); font-size:16px; margin-bottom:20px;">No questions found.</p>
+        <a href="{% url 'question_add' %}" style="padding:10px 24px; border-radius:12px; background:var(--accent-glow); border:1px solid rgba(255,140,66,0.2); color:var(--accent-primary); text-decoration:none; font-weight:600; font-size:13px;">
+            + Add Question
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

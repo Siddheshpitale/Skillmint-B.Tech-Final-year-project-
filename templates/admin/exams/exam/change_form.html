@@ -1,0 +1,52 @@
+{% extends "admin/change_form.html" %}
+
+{% block submit_buttons_bottom %}
+{{ block.super }}
+
+{% if original %}
+<div style="margin: 30px 0 20px 0; padding: 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
+        <div style="flex: 1; min-width: 250px;">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+                <span style="font-size: 40px;">🤖</span>
+                <div>
+                    <h3 style="color: white; margin: 0; font-size: 22px; font-weight: bold;">AI Question Generator</h3>
+                    <p style="color: rgba(255,255,255,0.9); margin: 5px 0 0 0; font-size: 14px;">
+                        Powered by Google Gemini AI
+                    </p>
+                </div>
+            </div>
+            <p style="color: rgba(255,255,255,0.85); margin: 0; font-size: 14px; line-height: 1.5;">
+                Click below to automatically generate unique, high-quality questions based on your exam topic and difficulty level.
+            </p>
+        </div>
+        
+        <div style="text-align: center;">
+            <a href="{% url 'admin:exams_exam_generate_questions' original.id %}" 
+               style="display: inline-block; padding: 16px 32px; background: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 18px; transition: all 0.3s; box-shadow: 0 4px 8px rgba(16, 185, 129, 0.4); white-space: nowrap;"
+               onmouseover="this.style.background='#059669'; this.style.transform='translateY(-3px)'; this.style.boxShadow='0 6px 12px rgba(16, 185, 129, 0.5)'"
+               onmouseout="this.style.background='#10b981'; this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 8px rgba(16, 185, 129, 0.4)'">
+                ✨ Generate AI Questions
+            </a>
+            <div style="margin-top: 10px; color: rgba(255,255,255,0.8); font-size: 12px;">
+                Currently: {{ original.questions.count }} question{{ original.questions.count|pluralize }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media (max-width: 768px) {
+        div[style*="flex"] {
+            flex-direction: column !important;
+            text-align: center !important;
+        }
+    }
+</style>
+{% endif %}
+{% endblock %}
+```
+
+---
+
+This code extends the default Django admin change form template to include a custom section for generating AI questions. It checks if the object being edited already exists (i.e., it has an `original`), and if so, it displays a styled box with information about the AI question generator and a button to trigger the question generation process. The button links to a custom URL that should be defined in your Django admin URLs to handle the question generation logic. The design is responsive, ensuring it looks good on both desktop and mobile devices.

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #02040a; --surface: rgba(10,15,28,0.8); --surface2: rgba(15,23,42,0.6);
+            --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.12);
+            --text: #f1f5f9; --muted: #64748b; --muted2: #94a3b8;
+            --teal: #00d4aa; --teal-glow: rgba(0,212,170,0.15);
+            --blue: #3b82f6; --danger: #ff4d6d; --warning: #f5a623;
+            --sidebar-w: 260px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0; z-index: -1;
+            background:
+                radial-gradient(ellipse 60% 50% at 10% 0%, rgba(0,212,170,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 90% 100%, rgba(59,130,246,0.05) 0%, transparent 60%);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-w); min-height: 100vh;
+            background: rgba(5,8,20,0.9); backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border);
+            position: fixed; top: 0; left: 0; z-index: 100;
+            display: flex; flex-direction: column;
+        }
+        .sidebar-logo {
+            padding: 24px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px; text-decoration: none;
+        }
+        .logo-mark {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; color: #02040a;
+        }
+        .logo-text {
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px;
+            background: linear-gradient(135deg, var(--text), var(--teal));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .sidebar-nav { flex: 1; padding: 20px 12px; overflow-y: auto; }
+        .nav-section {
+            font-size: 10px; font-weight: 700; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 1.5px;
+            padding: 0 10px; margin: 20px 0 8px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 14px; border-radius: 12px;
+            text-decoration: none; color: var(--muted2);
+            font-size: 14px; font-weight: 500;
+            transition: all 0.2s; margin-bottom: 4px;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+        .nav-item.active { background: var(--teal-glow); color: var(--teal); border-color: rgba(0,212,170,0.15); }
+        .nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+        .sidebar-bottom { padding: 16px 12px; border-top: 1px solid var(--border); }
+        .student-card {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px; background: var(--surface2);
+            border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px;
+        }
+        .student-avatar {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: #02040a;
+        }
+        .student-name { font-size: 13px; font-weight: 600; }
+        .student-dept { font-size: 11px; color: var(--muted2); margin-top: 1px; }
+        .logout-btn {
+            width: 100%; padding: 11px; background: transparent;
+            border: 1px solid var(--border); border-radius: 12px; color: var(--muted2);
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s;
+        }
+        .logout-btn:hover { border-color: var(--danger); color: var(--danger); background: rgba(255,77,109,0.05); }
+
+        /* Main */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            padding: 18px 32px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(2,4,10,0.6); backdrop-filter: blur(12px);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .topbar h1 { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
+        .topbar p  { font-size: 13px; color: var(--muted2); margin-top: 2px; }
+
+        .content { padding: 28px 32px; max-width: 780px; }
+
+        /* Notification items */
+        .notif-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .notif-item {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 18px 20px;
+            display: flex; gap: 16px; align-items: flex-start;
+            backdrop-filter: blur(10px); transition: border-color 0.2s;
+        }
+        .notif-item.unread {
+            border-color: rgba(0,212,170,0.2);
+            background: rgba(0,212,170,0.03);
+        }
+        .notif-item:hover { border-color: var(--border2); }
+
+        .notif-icon {
+            width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+        .notif-icon.new-exam  { background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.2); }
+        .notif-icon.result    { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); }
+
+        .notif-body { flex: 1; min-width: 0; }
+        .notif-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px; font-weight: 700; margin-bottom: 4px;
+        }
+        .notif-msg { font-size: 13px; color: var(--muted2); line-height: 1.5; }
+        .notif-meta {
+            display: flex; align-items: center; gap: 10px; margin-top: 10px;
+        }
+        .notif-time { font-size: 11px; color: var(--muted); }
+        .unread-dot {
+            width: 7px; height: 7px; border-radius: 50%; background: var(--teal); flex-shrink: 0; margin-top: 5px;
+        }
+
+        .btn {
+            padding: 7px 14px; border-radius: 8px;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 12px;
+            cursor: pointer; border: none; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;
+        }
+        .btn-teal { background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.2); color: var(--teal); }
+        .btn-teal:hover { background: rgba(0,212,170,0.18); }
+        .btn-blue { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: var(--blue); }
+        .btn-blue:hover { background: rgba(59,130,246,0.18); }
+
+        .empty-state { padding: 60px; text-align: center; color: var(--muted2); }
+        .empty-icon  { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .empty-state p { font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <a href="{% url 'student_dashboard' %}" class="sidebar-logo">
+        <div class="logo-mark">S</div>
+        <div class="logo-text">SkillMint</div>
+    </a>
+    <nav class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="{% url 'student_dashboard' %}" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+        <div class="nav-section">Exams</div>
+        <a href="{% url 'student_dashboard' %}#available-exams" class="nav-item"><span class="nav-icon">📋</span> Available Exams</a>
+        <a href="{% url 'student_dashboard' %}#my-attempts"     class="nav-item"><span class="nav-icon">📝</span> My Attempts</a>
+        <a href="{% url 'student_dashboard' %}#leaderboard"     class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+        <a href="{% url 'student_profile' %}"   class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+        <a href="{% url 'notifications' %}"     class="nav-item active"><span class="nav-icon">🔔</span> Notifications
+            {% if unread_count %}
+            <span style="margin-left:auto; background:var(--danger); color:#fff; font-size:10px;
+                font-weight:700; padding:1px 6px; border-radius:10px;">{{ unread_count }}</span>
+            {% endif %}
+        </a>
+    </nav>
+    <div class="sidebar-bottom">
+        <div class="student-card">
+            <div class="student-avatar">{{ request.user.username|first|upper }}</div>
+            <div>
+                <div class="student-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+                <div class="student-dept">{{ request.user.get_department_display|default:"Student" }}</div>
+            </div>
+        </div>
+        <form method="POST" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">← Sign Out</button>
+        </form>
+    </div>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <div>
+            <h1>🔔 Notifications</h1>
+            <p>{{ notifications|length }} total · {{ unread_count }} unread</p>
+        </div>
+        <a href="{% url 'student_dashboard' %}" class="btn btn-teal">← Dashboard</a>
+    </div>
+
+    <div class="content">
+        {% if notifications %}
+        <div class="notif-list">
+            {% for notif in notifications %}
+            <div class="notif-item {% if not notif.is_read %}unread{% endif %}">
+                {% if not notif.is_read %}<div class="unread-dot"></div>{% endif %}
+                <div class="notif-icon {% if notif.notif_type == 'new_exam' %}new-exam{% else %}result{% endif %}">
+                    {% if notif.notif_type == 'new_exam' %}📋{% else %}📊{% endif %}
+                </div>
+                <div class="notif-body">
+                    <div class="notif-title">{{ notif.title }}</div>
+                    <div class="notif-msg">{{ notif.message }}</div>
+                    <div class="notif-meta">
+                        <span class="notif-time">{{ notif.created_at|timesince }} ago</span>
+                        {% if notif.exam %}
+                            {% if notif.notif_type == 'new_exam' %}
+                                <a href="{% url 'start_exam' notif.exam.id %}" class="btn btn-teal">Take Exam →</a>
+                            {% else %}
+                                {% for attempt in request.user.exam_attempts.all %}
+                                    {% if attempt.exam.id == notif.exam.id and attempt.status == 'completed' %}
+                                        <a href="{% url 'exam_results' attempt.id %}" class="btn btn-blue">View Results →</a>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🔔</div>
+            <p>No notifications yet.</p>
+            <p style="font-size:12px; margin-top:6px; color:var(--muted)">You'll be notified when new exams are published.</p>
+        </div>
+        {% endif %}
+    </div>
+</main>
+
+</body>
+</html>

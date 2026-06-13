@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results — {{ exam.title }} — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #02040a;
+            --surface:   rgba(10, 15, 28, 0.8);
+            --surface2:  rgba(15, 23, 42, 0.6);
+            --border:    rgba(255, 255, 255, 0.08);
+            --border2:   rgba(255, 255, 255, 0.12);
+            --text:      #f1f5f9;
+            --muted:     #64748b;
+            --muted2:    #94a3b8;
+            --teal:      #00d4aa;
+            --teal-glow: rgba(0, 212, 170, 0.15);
+            --blue:      #3b82f6;
+            --orange:    #ff8c42;
+            --danger:    #ff4d6d;
+            --warning:   #f5a623;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0; z-index: -1;
+            background:
+                radial-gradient(ellipse 60% 50% at 10% 0%, rgba(0,212,170,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 90% 100%, rgba(59,130,246,0.05) 0%, transparent 60%);
+        }
+
+        .topbar {
+            padding: 18px 36px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(2,4,10,0.7); backdrop-filter: blur(12px);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 14px; }
+        .logo-mark {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700; font-size: 16px; color: #02040a;
+        }
+        .topbar-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 16px; font-weight: 700;
+        }
+
+        .content { max-width: 860px; margin: 0 auto; padding: 36px 24px; }
+
+        /* Result Hero */
+        .result-hero {
+            text-align: center; padding: 48px 36px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 24px; margin-bottom: 28px;
+            backdrop-filter: blur(10px);
+        }
+        .result-icon { font-size: 64px; margin-bottom: 20px; }
+        .result-label {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 32px; font-weight: 700; margin-bottom: 8px;
+        }
+        .result-label.pass { color: var(--teal); }
+        .result-label.fail { color: var(--danger); }
+        .result-score {
+            font-family: 'DM Mono', monospace;
+            font-size: 48px; font-weight: 700; margin: 16px 0 6px;
+        }
+        .result-score.pass { color: var(--teal); }
+        .result-score.fail { color: var(--danger); }
+        .result-sub { font-size: 14px; color: var(--muted2); }
+
+        /* Stats row */
+        .stats-row {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 14px; margin-bottom: 28px;
+        }
+        .stat-box {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 18px 16px; text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .stat-box .val {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 24px; font-weight: 700; margin-bottom: 4px;
+        }
+        .stat-box .lbl { font-size: 12px; color: var(--muted2); }
+
+        /* Answer review */
+        .panel {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 18px; overflow: hidden; margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .panel-header {
+            padding: 16px 22px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .panel-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700; font-size: 15px;
+        }
+
+        .answer-item {
+            padding: 22px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .answer-item:last-child { border-bottom: none; }
+
+        .answer-header {
+            display: flex; align-items: flex-start;
+            justify-content: space-between; gap: 12px; margin-bottom: 12px;
+        }
+        .q-num {
+            font-size: 11px; font-weight: 700; color: var(--muted2);
+            text-transform: uppercase; letter-spacing: 0.8px;
+            flex-shrink: 0;
+        }
+        .q-text-result {
+            font-size: 14px; font-weight: 600; line-height: 1.5; flex: 1;
+        }
+
+        .answer-row {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 12px; margin-top: 12px;
+        }
+        .answer-box {
+            padding: 12px 14px; border-radius: 12px;
+            font-size: 13px;
+        }
+        .answer-box .box-label {
+            font-size: 10px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.8px; margin-bottom: 4px;
+        }
+        .answer-box.student-correct {
+            background: rgba(0,212,170,0.08);
+            border: 1px solid rgba(0,212,170,0.2);
+        }
+        .answer-box.student-correct .box-label { color: var(--teal); }
+        .answer-box.student-wrong {
+            background: rgba(255,77,109,0.08);
+            border: 1px solid rgba(255,77,109,0.2);
+        }
+        .answer-box.student-wrong .box-label { color: var(--danger); }
+        .answer-box.correct-answer {
+            background: rgba(0,212,170,0.05);
+            border: 1px solid rgba(0,212,170,0.15);
+        }
+        .answer-box.correct-answer .box-label { color: var(--teal); }
+        .answer-box.skipped {
+            background: rgba(148,163,184,0.05);
+            border: 1px solid var(--border);
+        }
+        .answer-box.skipped .box-label { color: var(--muted2); }
+
+        .explanation-box {
+            margin-top: 12px; padding: 12px 14px;
+            background: rgba(59,130,246,0.06);
+            border: 1px solid rgba(59,130,246,0.15);
+            border-radius: 12px;
+            font-size: 13px; color: var(--muted2); line-height: 1.5;
+        }
+        .explanation-box .box-label {
+            font-size: 10px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--blue); margin-bottom: 4px;
+        }
+
+        .badge {
+            display: inline-flex; align-items: center;
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 11px; font-weight: 600;
+        }
+        .badge-correct  { background: rgba(0,212,170,0.12);  color: var(--teal);   border: 1px solid rgba(0,212,170,0.25); }
+        .badge-wrong    { background: rgba(255,77,109,0.12); color: var(--danger); border: 1px solid rgba(255,77,109,0.25); }
+        .badge-skipped  { background: rgba(148,163,184,0.1); color: var(--muted2); border: 1px solid var(--border); }
+
+        .btn {
+            padding: 11px 22px; border-radius: 12px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600; font-size: 13px;
+            cursor: pointer; border: none;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.2s; text-decoration: none;
+        }
+        .btn-dashboard {
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            color: #02040a;
+        }
+        .btn-dashboard:hover { transform: translateY(-1px); }
+        .btn-outline {
+            background: var(--surface2); border: 1px solid var(--border);
+            color: var(--muted2);
+        }
+        .btn-outline:hover { border-color: var(--border2); color: var(--text); }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-left">
+        <div class="logo-mark">S</div>
+        <div class="topbar-title">{{ exam.title }} — Results</div>
+    </div>
+    <a href="{% url 'student_dashboard' %}" class="btn btn-dashboard">← Dashboard</a>
+</div>
+
+<div class="content">
+
+    <!-- Result Hero -->
+    <div class="result-hero">
+        {% if attempt.result == 'pass' %}
+            <div class="result-icon">🎉</div>
+            <div class="result-label pass">Passed!</div>
+        {% else %}
+            <div class="result-icon">😔</div>
+            <div class="result-label fail">Not Passed</div>
+        {% endif %}
+        <div class="result-score {{ attempt.result }}">{{ attempt.percentage }}%</div>
+        <div class="result-sub">
+            Score: {{ attempt.score }} / {{ exam.total_marks }} marks &nbsp;·&nbsp;
+            Passing marks: {{ exam.passing_marks }}
+        </div>
+        {% if attempt.tab_switches > 0 %}
+        <div style="margin-top:14px; font-size:12px; color:var(--warning)">
+            ⚠️ {{ attempt.tab_switches }} tab switch{{ attempt.tab_switches|pluralize }} recorded
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+        <div class="stat-box">
+            <div class="val" style="color:var(--teal)">{{ correct_count }}</div>
+            <div class="lbl">Correct</div>
+        </div>
+        <div class="stat-box">
+            <div class="val" style="color:var(--danger)">{{ wrong_count }}</div>
+            <div class="lbl">Wrong</div>
+        </div>
+        <div class="stat-box">
+            <div class="val" style="color:var(--muted2)">{{ skipped_count }}</div>
+            <div class="lbl">Skipped</div>
+        </div>
+        <div class="stat-box">
+            <div class="val" style="color:var(--blue)">{{ total_questions }}</div>
+            <div class="lbl">Total</div>
+        </div>
+    </div>
+
+    <!-- Answer Review -->
+    {% if exam.allow_review %}
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title">Answer Review</div>
+            <span style="font-size:12px; color:var(--muted2)">{{ total_questions }} questions</span>
+        </div>
+
+        {% for answer in answers %}
+        <div class="answer-item">
+            <div class="answer-header">
+                <div>
+                    <div class="q-num">Question {{ forloop.counter }}</div>
+                    <div class="q-text-result">{{ answer.question.question_text }}</div>
+                </div>
+                {% if answer.answer_text == '' %}
+                    <span class="badge badge-skipped">Skipped</span>
+                {% elif answer.is_correct %}
+                    <span class="badge badge-correct">✓ Correct</span>
+                {% else %}
+                    <span class="badge badge-wrong">✗ Wrong</span>
+                {% endif %}
+            </div>
+
+            <div class="answer-row">
+                {% if answer.answer_text == '' %}
+                <div class="answer-box skipped">
+                    <div class="box-label">Your Answer</div>
+                    <div style="color:var(--muted2); font-style:italic">Not answered</div>
+                </div>
+                {% elif answer.is_correct %}
+                <div class="answer-box student-correct">
+                    <div class="box-label">Your Answer ✓</div>
+                    <div>{{ answer.answer_text }}</div>
+                </div>
+                {% else %}
+                <div class="answer-box student-wrong">
+                    <div class="box-label">Your Answer ✗</div>
+                    <div>{{ answer.answer_text }}</div>
+                </div>
+                {% endif %}
+
+                <div class="answer-box correct-answer">
+                    <div class="box-label">Correct Answer</div>
+                    <div style="color:var(--teal); font-weight:600">{{ answer.question.correct_answer }}</div>
+                </div>
+            </div>
+
+            {% if answer.question.explanation and not answer.is_correct %}
+            <div class="explanation-box">
+                <div class="box-label">💡 Explanation</div>
+                {{ answer.question.explanation }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div style="display:flex; gap:12px; justify-content:center; padding: 12px 0 40px;">
+        <a href="{% url 'student_dashboard' %}" class="btn btn-dashboard">← Back to Dashboard</a>
+        <a href="{% url 'student_profile' %}" class="btn btn-outline">👤 My Profile</a>
+    </div>
+
+</div>
+</body>
+</html>

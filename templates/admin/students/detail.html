@@ -1,0 +1,182 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}{{ student.get_full_name }}{% endblock %}
+{% block nav_students %}active{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block breadcrumb %}
+<div class="breadcrumb">
+    <a href="{% url 'student_list' %}">Students</a>
+    <span>/</span> {{ student.get_full_name|default:student.username }}
+</div>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'student_list' %}" class="btn btn-outline">← Back</a>
+<form method="POST" action="{% url 'student_suspend' student.id %}" style="display:inline">
+    {% csrf_token %}
+    <button type="submit" class="btn {% if student.is_active %}btn-outline{% else %}btn-teal{% endif %}"
+        onclick="return confirm('{% if student.is_active %}Suspend{% else %}Activate{% endif %} this student?')">
+        {% if student.is_active %}🔒 Suspend{% else %}✅ Activate{% endif %}
+    </button>
+</form>
+<a href="{% url 'student_remove' student.id %}" class="btn btn-danger">🗑 Remove Student</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid; grid-template-columns:1fr 300px; gap:20px">
+
+    <!-- Left: Attempts -->
+    <div>
+        <!-- Stats -->
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px">
+            <div class="panel" style="margin:0">
+                <div class="panel-body" style="padding:14px 18px">
+                    <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px">Exams Taken</div>
+                    <div style="font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:800; color:var(--teal)">{{ attempts.count }}</div>
+                </div>
+            </div>
+            <div class="panel" style="margin:0">
+                <div class="panel-body" style="padding:14px 18px">
+                    <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px">Passed</div>
+                    <div style="font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:800; color:var(--accent2)">
+                        {{ attempts|length }}
+                    </div>
+                </div>
+            </div>
+            <div class="panel" style="margin:0">
+                <div class="panel-body" style="padding:14px 18px">
+                    <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px">Status</div>
+                    <div style="font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:800">
+                        {% if student.is_active %}
+                        <span style="color:var(--teal)">Active ✓</span>
+                        {% else %}
+                        <span style="color:var(--danger)">Suspended ✗</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attempts Table -->
+        <div class="panel">
+            <div class="panel-header"><div class="panel-title">Exam Attempts</div></div>
+            <div class="table-wrap">
+                {% if attempts %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Exam</th>
+                            <th>Date</th>
+                            <th>Score</th>
+                            <th>%</th>
+                            <th>Result</th>
+                            <th>Tab Switches</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attempt in attempts %}
+                        <tr>
+                            <td style="font-weight:500">{{ attempt.exam.title }}</td>
+                            <td style="font-size:12px; color:var(--text-muted)">{{ attempt.start_time|date:"d M Y, H:i" }}</td>
+                            <td style="font-family:monospace">
+                                {{ attempt.score|default:"—" }}{% if attempt.score %}/{{ attempt.exam.total_marks }}{% endif %}
+                            </td>
+                            <td style="font-family:monospace">
+                                {{ attempt.percentage|default:"—" }}{% if attempt.percentage %}%{% endif %}
+                            </td>
+                            <td>
+                                {% if attempt.result == 'pass' %}<span class="badge badge-pass">✓ Pass</span>
+                                {% elif attempt.result == 'fail' %}<span class="badge badge-fail">✗ Fail</span>
+                                {% else %}<span style="color:var(--text-muted); font-size:12px">—</span>{% endif %}
+                            </td>
+                            <td style="font-family:monospace; color:{% if attempt.tab_switches > 3 %}var(--danger){% else %}var(--teal){% endif %}">
+                                {{ attempt.tab_switches }}
+                                {% if attempt.tab_switches > 3 %}⚠️{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state"><p>No exam attempts yet.</p></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Profile Info -->
+    <div style="display:flex; flex-direction:column; gap:16px">
+        <div class="panel">
+            <div class="panel-header"><div class="panel-title">Profile</div></div>
+            <div class="panel-body" style="font-size:13.5px">
+                <!-- Avatar -->
+                <div style="text-align:center; margin-bottom:20px">
+                    <div style="width:60px; height:60px; border-radius:16px;
+                        background:linear-gradient(135deg,var(--accent-primary),var(--accent2));
+                        display:flex; align-items:center; justify-content:center;
+                        font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:24px;
+                        color:white; margin:0 auto 10px;">
+                        {{ student.username|first|upper }}
+                    </div>
+                    <div style="font-weight:700; font-size:16px">{{ student.get_full_name|default:"—" }}</div>
+                    <div style="color:var(--text-muted); font-size:12px">@{{ student.username }}</div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:10px">
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-glass)">
+                        <span style="color:var(--text-muted)">Email</span>
+                        <span style="font-size:12px; font-family:monospace">{{ student.email|default:"—" }}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-glass)">
+                        <span style="color:var(--text-muted)">Department</span>
+                        <span>{% if student.department %}<span class="badge badge-mcq">{{ student.get_department_display }}</span>{% else %}—{% endif %}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-glass)">
+                        <span style="color:var(--text-muted)">Admission Year</span>
+                        <span style="font-family:monospace">{{ student.admission_year|default:"—" }}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-glass)">
+                        <span style="color:var(--text-muted)">Final Year</span>
+                        <span style="font-family:monospace; color:var(--teal)">
+                            {% if student.admission_year %}{{ student.admission_year|add:4 }}{% else %}—{% endif %}
+                        </span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-glass)">
+                        <span style="color:var(--text-muted)">Phone</span>
+                        <span>{{ student.phone|default:"—" }}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0">
+                        <span style="color:var(--text-muted)">Joined</span>
+                        <span style="font-size:12px">{{ student.date_joined|date:"d M Y" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="panel" style="border-color:rgba(255,77,109,0.2)">
+            <div class="panel-header" style="border-color:rgba(255,77,109,0.2)">
+                <div class="panel-title" style="color:var(--danger)">⚠️ Danger Zone</div>
+            </div>
+            <div class="panel-body">
+                <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px">
+                    These actions are irreversible. Use with caution.
+                </p>
+                <div style="display:flex; flex-direction:column; gap:8px">
+                    <form method="POST" action="{% url 'student_suspend' student.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline"
+                            style="width:100%; justify-content:center;
+                            {% if not student.is_active %}border-color:var(--teal);color:var(--teal){% endif %}"
+                            onclick="return confirm('Are you sure?')">
+                            {% if student.is_active %}🔒 Suspend Account{% else %}✅ Restore Account{% endif %}
+                        </button>
+                    </form>
+                    <a href="{% url 'student_remove' student.id %}"
+                       class="btn btn-danger" style="width:100%; justify-content:center">
+                        🗑 Permanently Remove
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

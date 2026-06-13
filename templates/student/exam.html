@@ -1,0 +1,846 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ exam.title }} — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #02040a;
+            --surface:   rgba(10, 15, 28, 0.9);
+            --surface2:  rgba(15, 23, 42, 0.7);
+            --border:    rgba(255, 255, 255, 0.08);
+            --border2:   rgba(255, 255, 255, 0.14);
+            --text:      #f1f5f9;
+            --muted:     #64748b;
+            --muted2:    #94a3b8;
+            --teal:      #00d4aa;
+            --teal-glow: rgba(0, 212, 170, 0.15);
+            --blue:      #3b82f6;
+            --orange:    #ff8c42;
+            --danger:    #ff4d6d;
+            --warning:   #f5a623;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+        .topbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+            height: 64px; padding: 0 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(2,4,10,0.95); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 16px; }
+        .logo-mark {
+            width: 34px; height: 34px; border-radius: 9px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: #02040a;
+        }
+        .exam-name { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; }
+        .topbar-right { display: flex; align-items: center; gap: 14px; }
+        .timer-wrap {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--surface2); border: 1px solid var(--border2);
+            border-radius: 12px; padding: 8px 18px;
+        }
+        .timer-label { font-size: 12px; color: var(--muted2); }
+        #timer { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 700; color: var(--teal); min-width: 72px; text-align: center; }
+        #timer.warning  { color: var(--warning); }
+        #timer.critical { color: var(--danger); animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+        #proctor-pill {
+            display: none; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px;
+            font-size: 12px; font-weight: 600;
+            background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.2); color: var(--teal);
+        }
+        #proctor-pill.active { display: flex; }
+        #proctor-pill.warn   { background: rgba(245,166,35,0.1); border-color: rgba(245,166,35,0.3); color: var(--warning); }
+        #proctor-pill.danger { background: rgba(255,77,109,0.1); border-color: rgba(255,77,109,0.3); color: var(--danger); }
+        .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.4s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        #strike-badge {
+            display: none; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700;
+            background: rgba(255,77,109,0.15); border: 1px solid rgba(255,77,109,0.3); color: var(--danger);
+        }
+        #strike-badge.show { display: block; }
+        #violation-overlay {
+            display: none; position: fixed; inset: 0; z-index: 999;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+            align-items: center; justify-content: center;
+        }
+        #violation-overlay.show { display: flex; }
+        .violation-card {
+            background: #0f172a; border-radius: 20px; padding: 40px; max-width: 440px; width: 90%;
+            text-align: center; border: 1px solid rgba(255,77,109,0.3);
+            box-shadow: 0 0 60px rgba(255,77,109,0.15); animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { transform: scale(0.9); opacity:0; } to { transform: scale(1); opacity:1; } }
+        .violation-icon { font-size: 48px; margin-bottom: 16px; }
+        .violation-title { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: var(--danger); margin-bottom: 10px; }
+        .violation-msg { font-size: 14px; color: var(--muted2); line-height: 1.6; margin-bottom: 8px; }
+        .violation-type {
+            display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+            background: rgba(255,77,109,0.1); color: var(--danger); border: 1px solid rgba(255,77,109,0.25); margin-bottom: 20px;
+        }
+        .strikes-display { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; }
+        .strike-pip { width: 36px; height: 10px; border-radius: 5px; background: var(--border); border: 1px solid var(--border2); transition: background 0.3s; }
+        .strike-pip.hit { background: var(--danger); border-color: rgba(255,77,109,0.5); box-shadow: 0 0 8px rgba(255,77,109,0.4); }
+        .violation-dismiss {
+            padding: 12px 32px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--orange), var(--danger));
+            border: none; color: white; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;
+            cursor: pointer; transition: transform 0.2s;
+        }
+        .violation-dismiss:hover { transform: translateY(-1px); }
+        #dismiss-countdown { font-size: 12px; color: var(--muted2); margin-top: 12px; }
+        #autosubmit-overlay {
+            display: none; position: fixed; inset: 0; z-index: 1000;
+            background: rgba(0,0,0,0.92); backdrop-filter: blur(12px);
+            align-items: center; justify-content: center;
+        }
+        #autosubmit-overlay.show { display: flex; }
+        .autosubmit-card {
+            background: #0f172a; border-radius: 20px; padding: 40px; max-width: 400px; width: 90%;
+            text-align: center; border: 1px solid rgba(255,77,109,0.4);
+        }
+        .autosubmit-card h2 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; color: var(--danger); margin: 16px 0 8px; }
+        .autosubmit-card p { font-size: 14px; color: var(--muted2); }
+        .submit-spinner {
+            width: 48px; height: 48px; border-radius: 50%;
+            border: 3px solid var(--border2); border-top-color: var(--danger);
+            animation: spin 0.8s linear infinite; margin: 0 auto 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #webcam-container {
+            position: fixed; bottom: 20px; right: 20px; z-index: 150;
+            width: 140px; border-radius: 12px; overflow: hidden;
+            border: 2px solid rgba(0,212,170,0.3); box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            display: none; background: #000;
+        }
+        #webcam-container.active { display: block; }
+        #webcam-status {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            padding: 4px 8px; font-size: 10px; font-weight: 600;
+            background: rgba(0,0,0,0.75); text-align: center; color: var(--teal);
+        }
+        #webcam-canvas { display: none; }
+        .layout { margin-top: 64px; display: grid; grid-template-columns: 1fr 280px; min-height: calc(100vh - 64px); }
+        .question-area { padding: 32px 36px; border-right: 1px solid var(--border); overflow-y: auto; }
+        .q-progress { font-size: 12px; color: var(--muted2); margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }
+        .progress-bar { flex: 1; height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--blue)); border-radius: 2px; transition: width 0.3s; }
+        .q-number { font-size: 12px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .q-text { font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 600; line-height: 1.5; margin-bottom: 28px; }
+        .q-marks { font-size: 12px; color: var(--muted2); margin-bottom: 24px; }
+        .options-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+        .option-label {
+            display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px;
+            background: var(--surface2); border: 1px solid var(--border);
+            cursor: pointer; transition: all 0.2s; font-size: 14px; font-weight: 500;
+        }
+        .option-label:hover { border-color: var(--teal); background: rgba(0,212,170,0.04); }
+        .option-label input { display: none; }
+        .option-label.selected { border-color: var(--teal); background: var(--teal-glow); color: var(--teal); }
+        .option-letter {
+            width: 28px; height: 28px; border-radius: 8px; background: var(--border); border: 1px solid var(--border2);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 12px; flex-shrink: 0; transition: all 0.2s;
+        }
+        .option-label.selected .option-letter { background: var(--teal); color: #02040a; border-color: var(--teal); }
+        .tf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 32px; }
+        .short-answer-wrap { margin-bottom: 32px; }
+        .short-answer-wrap textarea {
+            width: 100%; min-height: 120px; padding: 14px 16px;
+            background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; color: var(--text);
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; resize: vertical; outline: none; transition: border-color 0.2s;
+        }
+        .short-answer-wrap textarea:focus { border-color: var(--teal); }
+        .q-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid var(--border); }
+        .btn {
+            padding: 11px 22px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px;
+            cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; text-decoration: none;
+        }
+        .btn-prev { background: var(--surface2); border: 1px solid var(--border); color: var(--muted2); }
+        .btn-prev:hover { color: var(--text); border-color: var(--border2); }
+        .btn-next { background: linear-gradient(135deg, var(--teal), var(--blue)); color: #02040a; }
+        .btn-next:hover { transform: translateY(-1px); }
+        .btn-submit { background: linear-gradient(135deg, var(--orange), var(--danger)); color: white; padding: 11px 28px; }
+        .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,140,66,0.3); }
+        .sidebar-panel { padding: 24px 20px; overflow-y: auto; }
+        .panel-title { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 16px; }
+        .q-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 28px; }
+        .q-dot {
+            aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--muted2); transition: all 0.15s;
+        }
+        .q-dot:hover { border-color: var(--teal); color: var(--teal); }
+        .q-dot.answered { background: var(--teal-glow); border-color: rgba(0,212,170,0.3); color: var(--teal); }
+        .q-dot.current  { background: var(--teal); color: #02040a; border-color: var(--teal); }
+        .legend { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted2); }
+        .legend-dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; }
+        .auto-save-status { font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 16px; }
+        #save-indicator { color: var(--teal); }
+        #violations-log {
+            display: none; background: rgba(255,77,109,0.05); border: 1px solid rgba(255,77,109,0.15);
+            border-radius: 12px; padding: 12px; margin-bottom: 16px;
+        }
+        #violations-log.show { display: block; }
+        .vlog-title { font-size: 11px; font-weight: 700; color: var(--danger); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.6px; }
+        .vlog-item { font-size: 11px; color: var(--muted2); padding: 3px 0; display: flex; gap: 6px; }
+        .vlog-item::before { content: '⚑'; color: var(--danger); flex-shrink: 0; }
+        .submit-section { margin-top: 12px; }
+        .btn-submit-full {
+            width: 100%; padding: 14px; background: linear-gradient(135deg, var(--orange), var(--danger));
+            color: white; border: none; border-radius: 14px;
+            font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-submit-full:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(255,140,66,0.3); }
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; z-index: 500;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); align-items: center; justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal { background: #0f172a; border: 1px solid var(--border2); border-radius: 20px; padding: 36px; max-width: 420px; width: 90%; box-shadow: 0 32px 80px rgba(0,0,0,0.5); }
+        .modal h3 { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+        .modal p { font-size: 14px; color: var(--muted2); margin-bottom: 24px; line-height: 1.6; }
+        .modal-btns { display: flex; gap: 12px; }
+        .btn-cancel { flex: 1; padding: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; color: var(--muted2); font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px; cursor: pointer; }
+        .btn-confirm-submit { flex: 1; padding: 12px; background: linear-gradient(135deg, var(--orange), var(--danger)); border: none; border-radius: 12px; color: white; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        #ready-gate {
+            position: fixed; inset: 0; z-index: 9999;
+            background: rgba(2,4,10,0.97); backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: center;
+        }
+        #ready-gate.gone { display: none; }
+        .gate-card {
+            background: rgba(10,15,28,0.95); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px; padding: 48px 40px; max-width: 480px; width: 90%; text-align: center;
+            box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+        }
+        .gate-icon { font-size: 52px; margin-bottom: 20px; display: block; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+        .gate-title { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+        .gate-sub { font-size: 14px; color: var(--muted2); line-height: 1.7; margin-bottom: 28px; }
+        .gate-checklist { list-style: none; text-align: left; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 28px; }
+        .gate-checklist li { font-size: 13px; color: var(--muted2); padding: 5px 0; display: flex; align-items: center; gap: 10px; }
+        .gate-checklist li span.icon { font-size: 16px; flex-shrink: 0; }
+        .btn-begin { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--teal), var(--blue)); color: #02040a; border: none; border-radius: 14px; font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s; box-shadow: 0 8px 24px var(--teal-glow); }
+        .btn-begin:hover { transform: translateY(-2px); box-shadow: 0 12px 32px var(--teal-glow); }
+        .gate-note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+        .gate-exam-meta { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+        .gate-meta-pill { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.05); border: 1px solid var(--border2); color: var(--muted2); display: flex; align-items: center; gap: 5px; }
+        .gate-meta-pill span { color: var(--teal); }
+        .gate-divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div id="ready-gate">
+    <div class="gate-card">
+        <span class="gate-icon">{% if exam.enable_proctoring %}🛡️{% else %}📋{% endif %}</span>
+        <div class="gate-title">{{ exam.title }}</div>
+        <div style="font-size:13px;color:var(--muted2);margin-bottom:20px;">{{ exam.topic }} · <span>{{ exam.get_difficulty_display }}</span></div>
+        <div class="gate-exam-meta">
+            <div class="gate-meta-pill">⏱ <span>{{ exam.duration_minutes }} min</span></div>
+            <div class="gate-meta-pill">❓ <span>{{ total_questions }} questions</span></div>
+            <div class="gate-meta-pill">🎯 Pass: <span>{{ exam.passing_marks }}/{{ exam.total_marks }}</span></div>
+        </div>
+        {% if exam.enable_proctoring %}
+        <hr class="gate-divider">
+        <div class="gate-sub" style="margin-bottom:16px;">
+            This is a <strong style="color:var(--danger)">proctored exam</strong>. By clicking Begin you agree to webcam monitoring for the full duration.
+        </div>
+        <ul class="gate-checklist">
+            <li><span class="icon">🖥️</span> Exam runs in <strong>fullscreen mode</strong></li>
+            <li><span class="icon">📷</span> Your <strong>webcam</strong> will be active throughout</li>
+            <li><span class="icon">📱</span> <strong>Mobile phones &amp; devices</strong> are detected automatically</li>
+            <li><span class="icon">🔄</span> Tab switching is <strong>monitored &amp; recorded</strong></li>
+            <li><span class="icon">📋</span> Copy &amp; paste is <strong>disabled</strong></li>
+            <li><span class="icon">⚡</span> <strong>2 warnings</strong> max — 3rd = auto-submit</li>
+        </ul>
+        {% else %}
+        <hr class="gate-divider">
+        <div class="gate-sub" style="margin-bottom:16px;">Once you begin, the timer starts. Answers are auto-saved every 30 seconds.</div>
+        {% endif %}
+        <button class="btn-begin" onclick="startExamSession()">🚀 Begin Exam</button>
+        <div class="gate-note">Timer starts after you click Begin</div>
+        <a href="{% url 'student_dashboard' %}" style="display:block;margin-top:14px;font-size:12px;color:var(--muted2);text-decoration:none;" onmouseover="this.style.color='var(--teal)'" onmouseout="this.style.color='var(--muted2)'">← Back to Dashboard</a>
+    </div>
+</div>
+
+<canvas id="webcam-canvas" style="display:none;"></canvas>
+<div id="webcam-container">
+    <video id="webcam-preview" autoplay playsinline muted style="width:140px;height:105px;display:block;transform:scaleX(-1);object-fit:cover;"></video>
+    <div id="webcam-status">🟢 Monitoring</div>
+</div>
+
+<div class="topbar">
+    <div class="topbar-left">
+        <div class="logo-mark">S</div>
+        <div class="exam-name">{{ exam.title }}</div>
+    </div>
+    <div class="topbar-right">
+        <div id="proctor-pill"><div class="pill-dot"></div><span id="proctor-status-text">Camera loading…</span></div>
+        <div id="strike-badge">⚡ <span id="strike-text">0 / 2 warnings</span></div>
+        <div class="timer-wrap"><div class="timer-label">Time Left</div><div id="timer">--:--</div></div>
+        <button class="btn btn-submit" onclick="openModal()">Submit Exam</button>
+    </div>
+</div>
+
+<div id="violation-overlay">
+    <div class="violation-card">
+        <div class="violation-icon" id="viol-icon">⚠️</div>
+        <div class="violation-title" id="viol-title">Violation Detected</div>
+        <div class="violation-type" id="viol-type">Tab Switch</div>
+        <div class="violation-msg" id="viol-msg">This has been recorded.</div>
+        <div class="strikes-display" id="strikes-pips"></div>
+        <button class="violation-dismiss" id="viol-dismiss-btn" onclick="dismissViolation()">I Understand</button>
+        <div id="dismiss-countdown"></div>
+    </div>
+</div>
+
+<div id="autosubmit-overlay">
+    <div class="autosubmit-card">
+        <div class="submit-spinner"></div>
+        <h2>Exam Auto-Submitted</h2>
+        <p>You have exceeded the maximum number of violations.<br>Your exam has been submitted automatically.</p>
+    </div>
+</div>
+
+<div class="layout">
+    <div class="question-area" id="question-area"></div>
+    <div class="sidebar-panel">
+        <div class="panel-title">Questions</div>
+        <div class="q-grid" id="q-grid"></div>
+        <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--teal);opacity:0.3"></div> Answered</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--surface2);border:1px solid var(--border)"></div> Not answered</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Current</div>
+        </div>
+        <div id="violations-log"><div class="vlog-title">🚨 Violations</div><div id="vlog-items"></div></div>
+        <div class="auto-save-status">Auto-save: <span id="save-indicator">active</span></div>
+        <div class="submit-section">
+            <div style="font-size:12px;color:var(--muted2);text-align:center;margin-bottom:12px"><span id="answered-count">0</span> / {{ total_questions }} answered</div>
+            <button class="btn-submit-full" onclick="openModal()">🚀 Submit Exam</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="submit-modal">
+    <div class="modal">
+        <h3>Submit Exam?</h3>
+        <p>You have answered <strong id="modal-answered">0</strong> out of <strong>{{ total_questions }}</strong> questions. Are you sure?</p>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeModal()">Go Back</button>
+            <button class="btn-confirm-submit" onclick="submitExam()">Submit Now</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────────────────────
+const QUESTIONS     = {{ questions_json|safe }};
+const ATTEMPT_ID    = {{ attempt.id }};
+const TOTAL_SECS    = {{ remaining_seconds }};
+const PROCTORING_ON = {{ proctoring_enabled|yesno:"true,false" }};
+const SUBMIT_URL    = "{% url 'submit_exam' attempt.id %}";
+const AUTOSAVE_URL  = "{% url 'auto_save' attempt.id %}";
+const VIOLATION_URL = "{% url 'log_violation' attempt.id %}";
+const CSRF_TOKEN    = "{{ csrf_token }}";
+const MAX_WARNINGS  = 2;
+const GAZE_AWAY_LIMIT = 8;
+const FACE_API_MODELS = "{% static 'face_models' %}";
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let currentIndex  = 0, answers = {}, timerInterval = null, saveInterval = null;
+let timeLeft      = TOTAL_SECS, warningCount = 0, violationQueue = [];
+let violationBusy = false, examSubmitted = false, examStarted = false;
+
+// Proctoring
+let webcamStream = null, faceApiLoaded = false;
+let detectionInterval = null, phoneCheckInterval = null;
+
+// Gaze rolling window
+let gazeWindow      = [];
+const GAZE_WIN_SIZE = 6;
+const GAZE_AWAY_PCT = 0.65;
+const GAZE_CLEAN_PCT= 0.30;
+let gazeAwayStart   = null;
+let gazeViolFired   = false;
+
+// Eye baseline
+let eyeBaseline = null, eyeCalibBuf = [];
+
+// ── PHONE DETECTION STATE ──────────────────────────────────────────────────
+// Stores per-zone brightness baselines as a plain object {bottom, left, right, top}
+let phoneBaseline   = null;   // set after calibration
+let phoneCalibBuf   = [];     // array of {bottom, left, right, top} objects
+let phoneCalibrated = false;
+
+// Zone definitions as a function so w/h are computed fresh each call
+function getZones(w, h) {
+    return [
+        { key:'bottom', x:0,                   y:Math.floor(h*0.60), w:w,                   h:Math.floor(h*0.40) },
+        { key:'left',   x:0,                   y:0,                   w:Math.floor(w*0.25),  h:h },
+        { key:'right',  x:Math.floor(w*0.75),  y:0,                   w:Math.floor(w*0.25),  h:h },
+        { key:'top',    x:0,                   y:0,                   w:w,                   h:Math.floor(h*0.20) },
+    ];
+}
+
+// Sample average brightness for each zone from current canvas
+function sampleZoneBrightness(ctx, w, h) {
+    const result = {};
+    for (const z of getZones(w, h)) {
+        if (z.w <= 0 || z.h <= 0) { result[z.key] = 128; continue; }
+        try {
+            const d = ctx.getImageData(z.x, z.y, z.w, z.h).data;
+            let total = 0, count = 0;
+            for (let i = 0; i < d.length; i += 4*4) { // sample every 4th pixel
+                total += (d[i] + d[i+1] + d[i+2]) / 3;
+                count++;
+            }
+            result[z.key] = count > 0 ? total / count : 128;
+        } catch { result[z.key] = 128; }
+    }
+    return result;
+}
+
+// Count horizontal edges in bottom 45% of frame
+function countHorizEdges(ctx, w, h) {
+    const y0 = Math.floor(h * 0.55);
+    let edgeRows = 0;
+    try {
+        const d = ctx.getImageData(0, y0, w, h - y0).data;
+        for (let row = 1; row < (h - y0) - 1; row += 3) {
+            let edgePx = 0;
+            for (let col = 1; col < w - 1; col += 4) {
+                const iT = ((row-1)*w+col)*4, iB = ((row+1)*w+col)*4;
+                if (Math.abs((d[iT]+d[iT+1]+d[iT+2])/3 - (d[iB]+d[iB+1]+d[iB+2])/3) > 15) edgePx++;
+            }
+            if (edgePx / Math.floor(w/4) > 0.20) edgeRows++;
+        }
+    } catch {}
+    return edgeRows;
+}
+
+QUESTIONS.forEach(q => { if (q.saved_answer) answers[q.id] = q.saved_answer; });
+
+// ── TIMER ──────────────────────────────────────────────────────────────────
+function formatTime(s) { return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+function startTimer() {
+    const el = document.getElementById('timer');
+    el.textContent = formatTime(timeLeft);
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        el.textContent = formatTime(timeLeft);
+        if (timeLeft <= 300) el.className = 'warning';
+        if (timeLeft <= 60)  el.className = 'critical';
+        if (timeLeft <= 0)   { clearInterval(timerInterval); submitExam(true); }
+    }, 1000);
+}
+
+// ── FULLSCREEN ─────────────────────────────────────────────────────────────
+function enterFullscreen() {
+    const e = document.documentElement;
+    (e.requestFullscreen||e.webkitRequestFullscreen||e.mozRequestFullScreen).call(e).catch(()=>{});
+}
+function isFullscreen() { return !!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement); }
+['fullscreenchange','webkitfullscreenchange','mozfullscreenchange'].forEach(ev =>
+    document.addEventListener(ev, () => {
+        if (!isFullscreen() && !examSubmitted && examStarted)
+            triggerViolation('fullscreen_exit','🖥️','Fullscreen Exited','You exited fullscreen mode.',null);
+    })
+);
+
+// ── COPY-PASTE ─────────────────────────────────────────────────────────────
+document.addEventListener('copy',  e=>{if(!examStarted)return;e.preventDefault();triggerViolation('copy_paste','📋','Copy Detected','Copying is not allowed.',null);});
+document.addEventListener('paste', e=>{if(!examStarted)return;e.preventDefault();triggerViolation('copy_paste','📋','Paste Detected','Pasting is not allowed.',null);});
+document.addEventListener('cut',   e=>{if(examStarted)e.preventDefault();});
+document.addEventListener('contextmenu', e=>{if(examStarted)e.preventDefault();});
+document.addEventListener('keydown', e=>{
+    if(!examStarted)return;
+    if((e.ctrlKey||e.metaKey)&&['c','v','x','u','s','a','p'].includes(e.key.toLowerCase())){
+        e.preventDefault();
+        if(['c','v','x'].includes(e.key.toLowerCase()))
+            triggerViolation('copy_paste','📋','Copy/Paste Blocked','Keyboard shortcuts are not allowed.',null);
+    }
+});
+document.addEventListener('visibilitychange', ()=>{
+    if(!examStarted||examSubmitted)return;
+    if(document.hidden) triggerViolation('tab_switch','🔄','Tab Switch Detected','You switched away from the exam.',null);
+});
+
+// ── PROCTORING INIT ────────────────────────────────────────────────────────
+async function initProctoring() {
+    if (!PROCTORING_ON) return;
+    document.getElementById('proctor-status-text').textContent = 'Starting camera…';
+    try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({
+            video:{ width:{ideal:320}, height:{ideal:240}, facingMode:'user' }, audio:false
+        });
+    } catch {
+        document.getElementById('proctor-status-text').textContent = '⚠️ Camera denied';
+        document.getElementById('proctor-pill').className = 'warn active'; return;
+    }
+    const preview = document.getElementById('webcam-preview');
+    preview.srcObject = webcamStream;
+    await new Promise(r => { preview.onloadedmetadata = ()=>preview.play().then(r).catch(r); setTimeout(r,3000); });
+    document.getElementById('webcam-container').classList.add('active');
+    document.getElementById('proctor-status-text').textContent = '⏳ Loading AI…';
+
+    try {
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODELS),
+            faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_API_MODELS),
+        ]);
+        faceApiLoaded = true;
+        document.getElementById('proctor-status-text').textContent = '🟢 Live';
+        document.getElementById('proctor-pill').className = 'active';
+
+        // Face + gaze detection every 1500ms
+        detectionInterval = setInterval(runFaceDetection, 1500);
+
+        // Phone calibration: collect 6 frames over ~5s then start checking
+        let calibCount = 0;
+        const calibTimer = setInterval(() => {
+            collectPhoneCalibFrame();
+            calibCount++;
+            if (phoneCalibrated || calibCount >= 10) {
+                clearInterval(calibTimer);
+                // Start phone detection every 1500ms after calibration
+                phoneCheckInterval = setInterval(runPhoneDetection, 1500);
+                console.debug('[Proctor] Phone detection started');
+            }
+        }, 800);
+
+    } catch(err) {
+        console.warn('[Proctor] face-api failed:', err);
+        document.getElementById('proctor-status-text').textContent = '🟡 Cam only';
+        document.getElementById('proctor-pill').className = 'warn active';
+    }
+}
+
+// ── PHONE CALIBRATION ──────────────────────────────────────────────────────
+function collectPhoneCalibFrame() {
+    if (phoneCalibrated || phoneCalibBuf.length >= 6) return;
+    const preview = document.getElementById('webcam-preview');
+    const canvas  = document.getElementById('webcam-canvas');
+    if (!preview || preview.readyState < 2) return;
+    if (!canvas.width || !canvas.height) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently:true });
+    ctx.drawImage(preview, 0, 0, canvas.width, canvas.height);
+    phoneCalibBuf.push(sampleZoneBrightness(ctx, canvas.width, canvas.height));
+    if (phoneCalibBuf.length >= 6) {
+        // Average each zone across all calibration frames
+        phoneBaseline = {};
+        for (const key of ['bottom','left','right','top']) {
+            phoneBaseline[key] = phoneCalibBuf.reduce((s,f) => s + (f[key]||128), 0) / phoneCalibBuf.length;
+        }
+        phoneCalibrated = true;
+        console.debug('[Proctor] Phone baseline:', JSON.stringify(phoneBaseline));
+    }
+}
+
+// ── PHONE DETECTION ────────────────────────────────────────────────────────
+function runPhoneDetection() {
+    if (examSubmitted || !examStarted) return;
+    const preview = document.getElementById('webcam-preview');
+    if (!preview || preview.readyState < 2) return;
+    const canvas = document.getElementById('webcam-canvas');
+    if (!canvas.width || !canvas.height) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently:true });
+    ctx.drawImage(preview, 0, 0, canvas.width, canvas.height);
+
+    const w = canvas.width, h = canvas.height;
+    const current = sampleZoneBrightness(ctx, w, h);
+    const edges   = countHorizEdges(ctx, w, h);
+
+    // If not calibrated, use absolute brightness variance as signal
+    if (!phoneCalibrated || !phoneBaseline) {
+        const vals = Object.values(current);
+        const avg  = vals.reduce((a,b)=>a+b,0) / vals.length;
+        const variance = vals.reduce((s,v)=>s+Math.abs(v-avg),0) / vals.length;
+        console.debug(`[Phone] no-baseline variance:${variance.toFixed(1)} edges:${edges}`);
+        if (variance > 18 && edges >= 2) {
+            captureAndViolate('device_detected','📱','Electronic Device Detected',
+                'A phone or electronic device was detected in your camera view.');
+        }
+        return;
+    }
+
+    // Compare each zone to its baseline
+    let maxDev = 0, maxZone = '';
+    for (const key of ['bottom','left','right','top']) {
+        const dev = Math.abs((current[key]||128) - phoneBaseline[key]);
+        if (dev > maxDev) { maxDev = dev; maxZone = key; }
+    }
+
+    console.debug(`[Phone] maxDev:${maxDev.toFixed(1)} zone:${maxZone} edges:${edges}`);
+
+    // Sensitive thresholds: brightness change >8 in any zone + any horizontal edges
+    if (maxDev > 8 && edges >= 1) {
+        captureAndViolate('device_detected','📱','Electronic Device Detected',
+            'A phone or electronic device was detected in your camera view.');
+    }
+}
+
+// ── FACE DETECTION ─────────────────────────────────────────────────────────
+async function runFaceDetection() {
+    if (!faceApiLoaded || examSubmitted || !examStarted) return;
+    const preview = document.getElementById('webcam-preview');
+    if (!preview || preview.readyState < 2 || preview.paused) return;
+
+    const canvas = document.getElementById('webcam-canvas');
+    canvas.width = preview.videoWidth || 320;
+    canvas.height = preview.videoHeight || 240;
+    const ctx = canvas.getContext('2d', { willReadFrequently:true });
+    ctx.drawImage(preview, 0, 0, canvas.width, canvas.height);
+
+    let det;
+    try {
+        det = await faceapi
+            .detectAllFaces(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize:224, scoreThreshold:0.35 }))
+            .withFaceLandmarks(true);
+    } catch { return; }
+
+    const n = det.length;
+
+    if (n === 0) {
+        document.getElementById('webcam-status').textContent = '⚠️ No face';
+        document.getElementById('proctor-status-text').textContent = '⚠️ No face';
+        document.getElementById('proctor-pill').className = 'warn active';
+        gazeWindow = [];
+        if (!gazeAwayStart) gazeAwayStart = Date.now();
+        const s = (Date.now() - gazeAwayStart) / 1000;
+        if (s >= GAZE_AWAY_LIMIT && !gazeViolFired) {
+            gazeViolFired = true;
+            captureAndViolate('gaze_away','👁️','No Face Detected',`No face detected for over ${GAZE_AWAY_LIMIT}s.`);
+        }
+        return;
+    }
+
+    if (n > 1) {
+        document.getElementById('webcam-status').textContent = `⚠️ ${n} faces`;
+        document.getElementById('proctor-status-text').textContent = `⚠️ ${n} faces`;
+        document.getElementById('proctor-pill').className = 'danger active';
+        gazeWindow = []; gazeAwayStart = null;
+        captureAndViolate('multiple_faces','👥','Multiple Faces Detected',`${n} faces detected.`);
+        return;
+    }
+
+    // Single face — gaze
+    const lm   = det[0].landmarks;
+    const away = isGazingAway(lm);
+
+    gazeWindow.push(away);
+    if (gazeWindow.length > GAZE_WIN_SIZE) gazeWindow.shift();
+
+    const awayPct = gazeWindow.length >= 3
+        ? gazeWindow.filter(Boolean).length / gazeWindow.length : 0;
+
+    if (awayPct >= GAZE_AWAY_PCT) {
+        if (!gazeAwayStart) gazeAwayStart = Date.now();
+        const s = (Date.now() - gazeAwayStart) / 1000;
+        document.getElementById('webcam-status').textContent = `👁️ Away ${Math.floor(s)}s`;
+        document.getElementById('proctor-status-text').textContent = '👁️ Away';
+        document.getElementById('proctor-pill').className = 'warn active';
+        if (s >= GAZE_AWAY_LIMIT && !gazeViolFired) {
+            gazeViolFired = true;
+            captureAndViolate('gaze_away','👁️','Looking Away from Screen',
+                `You have been looking away for over ${GAZE_AWAY_LIMIT} seconds.`);
+        }
+    } else if (awayPct < GAZE_CLEAN_PCT) {
+        gazeAwayStart = null; gazeViolFired = false;
+        document.getElementById('webcam-status').textContent = '🟢 Monitoring';
+        document.getElementById('proctor-status-text').textContent = '🟢 Live';
+        document.getElementById('proctor-pill').className = 'active';
+    }
+
+    if (!away) calibrateEye(lm);
+}
+
+// ── GAZE ───────────────────────────────────────────────────────────────────
+function eyeW(pts) { return Math.abs(pts[3].x - pts[0].x); }
+function calibrateEye(lm) {
+    if (eyeBaseline !== null || eyeCalibBuf.length >= 8) return;
+    try {
+        const lw = eyeW(lm.getLeftEye()), rw = eyeW(lm.getRightEye());
+        if (lw > 5 && rw > 5) {
+            eyeCalibBuf.push(lw / rw);
+            if (eyeCalibBuf.length >= 8) {
+                eyeBaseline = eyeCalibBuf.reduce((a,b)=>a+b,0) / eyeCalibBuf.length;
+                console.debug('[Proctor] Eye baseline:', eyeBaseline.toFixed(3));
+            }
+        }
+    } catch {}
+}
+function isGazingAway(lm) {
+    try {
+        const le = lm.getLeftEye(), re = lm.getRightEye();
+        const nose = lm.getNose(), jaw = lm.getJawOutline();
+        const lw = eyeW(le), rw = eyeW(re);
+        let eyeAsym = 0;
+        if (lw > 5 && rw > 5) {
+            const ratio = lw / rw;
+            eyeAsym = eyeBaseline ? Math.abs(ratio-eyeBaseline)/eyeBaseline : Math.abs(ratio-1.0);
+        }
+        const noseTip = nose[3], noseBridge = nose[0];
+        const eyeMidY = (le[0].y + re[3].y) / 2;
+        const faceH   = Math.abs(jaw[8].y - noseBridge.y);
+        const vRatio  = faceH > 10 ? (noseTip.y - eyeMidY) / faceH : 0;
+        const faceCX  = (le[0].x + re[3].x) / 2;
+        const faceW   = Math.abs(re[3].x - le[0].x);
+        const hDev    = faceW > 5 ? Math.abs(nose[3].x - faceCX) / faceW : 0;
+        const result  = eyeAsym > 0.15 || vRatio > 0.52 || hDev > 0.32;
+        console.debug(`[Gaze] asym:${eyeAsym.toFixed(3)} vRatio:${vRatio.toFixed(3)} hDev:${hDev.toFixed(3)} → ${result?'AWAY':'ok'}`);
+        return result;
+    } catch { return false; }
+}
+
+// ── VIOLATION HELPERS ──────────────────────────────────────────────────────
+const vDebounce = {};
+function captureAndViolate(type, icon, title, msg) {
+    const now = Date.now();
+    if (vDebounce[type] && now - vDebounce[type] < 12000) return;
+    vDebounce[type] = now;
+    triggerViolation(type, icon, title, msg, captureSnap());
+}
+function captureSnap() {
+    try {
+        const p=document.getElementById('webcam-preview'), c=document.getElementById('webcam-canvas');
+        c.width=p.videoWidth||320; c.height=p.videoHeight||240;
+        const ctx=c.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(p,0,0,c.width,c.height);
+        return c.toDataURL('image/jpeg',0.5);
+    } catch { return null; }
+}
+function triggerViolation(type, icon, title, msg, snap) {
+    if (examSubmitted) return;
+    violationQueue.push({type,icon,title,msg,snap});
+    if (!violationBusy) processNext();
+}
+function processNext() {
+    if (!violationQueue.length) { violationBusy=false; return; }
+    violationBusy=true;
+    const v=violationQueue.shift();
+    warningCount++;
+    logBackend(v.type, v.snap);
+    updateStrikeUI();
+    addLog(v.type, v.title);
+    const ov=document.getElementById('violation-overlay');
+    document.getElementById('viol-icon').textContent  = v.icon;
+    document.getElementById('viol-title').textContent = v.title;
+    document.getElementById('viol-type').textContent  = v.type.replace(/_/g,' ').toUpperCase();
+    document.getElementById('viol-msg').textContent   = v.msg;
+    renderPips();
+    if (warningCount >= MAX_WARNINGS+1) {
+        ov.classList.add('show');
+        document.getElementById('viol-dismiss-btn').style.display='none';
+        document.getElementById('dismiss-countdown').textContent='Submitting exam…';
+        setTimeout(()=>{ ov.classList.remove('show'); triggerAutoSubmit(); }, 2500);
+    } else {
+        ov.classList.add('show');
+        document.getElementById('viol-dismiss-btn').style.display='inline-block';
+        let s=8;
+        const cd=document.getElementById('dismiss-countdown');
+        cd.textContent=`Auto-dismiss in ${s}s`;
+        const t=setInterval(()=>{ s--; cd.textContent=s>0?`Auto-dismiss in ${s}s`:''; if(s<=0){clearInterval(t);dismissViolation();} },1000);
+    }
+}
+function dismissViolation() {
+    document.getElementById('violation-overlay').classList.remove('show');
+    setTimeout(()=>{ violationBusy=false; processNext(); },500);
+}
+function renderPips() {
+    let h='';
+    for(let i=1;i<=MAX_WARNINGS+1;i++) h+=`<div class="strike-pip ${i<=warningCount?'hit':''}"></div>`;
+    document.getElementById('strikes-pips').innerHTML=h;
+}
+function updateStrikeUI() {
+    document.getElementById('strike-badge').classList.add('show');
+    document.getElementById('strike-text').textContent=warningCount<=MAX_WARNINGS?`${warningCount} / ${MAX_WARNINGS} warnings`:'LIMIT EXCEEDED';
+}
+function addLog(type, title) {
+    document.getElementById('violations-log').classList.add('show');
+    const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    document.getElementById('vlog-items').innerHTML+=`<div class="vlog-item">${title} <span style="margin-left:auto;color:var(--muted)">${t}</span></div>`;
+}
+async function logBackend(type, snap) {
+    try {
+        await fetch(VIOLATION_URL,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF_TOKEN},
+            body:JSON.stringify({type,timestamp:new Date().toISOString(),warning_count:warningCount,snapshot:snap||null})});
+    } catch {}
+}
+function triggerAutoSubmit() {
+    document.getElementById('autosubmit-overlay').classList.add('show');
+    if(detectionInterval)  clearInterval(detectionInterval);
+    if(phoneCheckInterval) clearInterval(phoneCheckInterval);
+    submitExam(true);
+}
+
+// ── RENDER QUESTION ────────────────────────────────────────────────────────
+function renderQuestion(idx) {
+    const q=QUESTIONS[idx], area=document.getElementById('question-area'), L=['A','B','C','D'];
+    let html='';
+    if (q.type==='mcq'&&q.options) {
+        html='<div class="options-grid">';
+        q.options.forEach((o,i)=>{const s=answers[q.id]===o;html+=`<label class="option-label ${s?'selected':''}" onclick="selMCQ(${q.id},'${o.replace(/'/g,"\\'")}',this)"><input type="radio" name="q_${q.id}" value="${o}" ${s?'checked':''}><span class="option-letter">${L[i]||i+1}</span><span>${o}</span></label>`;});
+        html+='</div>';
+    } else if (q.type==='true_false') {
+        html='<div class="tf-grid">';
+        ['True','False'].forEach(v=>{const s=answers[q.id]===v;html+=`<label class="option-label ${s?'selected':''}" onclick="selMCQ(${q.id},'${v}',this)"><input type="radio" name="q_${q.id}" value="${v}" ${s?'checked':''}><span class="option-letter">${v[0]}</span><span>${v}</span></label>`;});
+        html+='</div>';
+    } else {
+        html=`<div class="short-answer-wrap"><textarea id="sa_${q.id}" placeholder="Type your answer here..." oninput="answers[${q.id}]=this.value;updateGrid();">${answers[q.id]||''}</textarea></div>`;
+    }
+    const last=idx===QUESTIONS.length-1;
+    area.innerHTML=`<div class="q-progress"><span>Question ${idx+1} of ${QUESTIONS.length}</span><div class="progress-bar"><div class="progress-fill" style="width:${((idx+1)/QUESTIONS.length)*100}%"></div></div></div><div class="q-number">Question ${idx+1}</div><div class="q-text">${q.text}</div><div class="q-marks">Marks: ${q.marks}</div>${html}<div class="q-nav"><button class="btn btn-prev" onclick="goTo(${idx-1})" ${idx===0?'disabled style="opacity:0.4;cursor:default"':''}>← Prev</button><span style="font-size:12px;color:var(--muted2)">${idx+1} / ${QUESTIONS.length}</span>${last?'<button class="btn btn-submit" onclick="openModal()">Submit →</button>':'<button class="btn btn-next" onclick="goTo('+(idx+1)+')">Next →</button>'}</div>`;
+    updateGrid();
+}
+function goTo(i) { if(i<0||i>=QUESTIONS.length)return; currentIndex=i; renderQuestion(i); window.scrollTo(0,0); }
+function selMCQ(qid,val,el) { answers[qid]=val; el.closest('.options-grid,.tf-grid').querySelectorAll('.option-label').forEach(l=>l.classList.remove('selected')); el.classList.add('selected'); updateGrid(); }
+function updateGrid() {
+    let h='',c=0;
+    QUESTIONS.forEach((q,i)=>{ const a=answers[q.id]&&answers[q.id].trim()!=='',cur=i===currentIndex; if(a)c++; h+=`<div class="q-dot ${cur?'current':a?'answered':''}" onclick="goTo(${i})">${i+1}</div>`; });
+    document.getElementById('q-grid').innerHTML=h;
+    document.getElementById('answered-count').textContent=c;
+    document.getElementById('modal-answered').textContent=c;
+}
+async function autoSave() {
+    if(!Object.keys(answers).length)return;
+    const ind=document.getElementById('save-indicator');
+    try { await fetch(AUTOSAVE_URL,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF_TOKEN},body:JSON.stringify({answers})}); ind.textContent='saved ✓';ind.style.color='var(--teal)'; }
+    catch { ind.textContent='error';ind.style.color='var(--danger)'; }
+}
+function openModal()  { document.getElementById('submit-modal').classList.add('show'); }
+function closeModal() { document.getElementById('submit-modal').classList.remove('show'); }
+async function submitExam(auto=false) {
+    if(examSubmitted)return; examSubmitted=true;
+    clearInterval(timerInterval); clearInterval(saveInterval);
+    if(detectionInterval)  clearInterval(detectionInterval);
+    if(phoneCheckInterval) clearInterval(phoneCheckInterval);
+    if(webcamStream) webcamStream.getTracks().forEach(t=>t.stop());
+    try { const r=await fetch(SUBMIT_URL,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF_TOKEN},body:JSON.stringify({answers,auto_submit:auto})}); const d=await r.json(); if(d.redirect)window.location.href=d.redirect; }
+    catch { window.location.href=SUBMIT_URL; }
+}
+
+(async()=>{ renderQuestion(0); document.getElementById('proctor-pill').classList.remove('active'); })();
+
+async function startExamSession() {
+    document.getElementById('ready-gate').classList.add('gone');
+    examStarted=true; startTimer();
+    saveInterval=setInterval(autoSave,30000);
+    if(PROCTORING_ON){ enterFullscreen(); document.getElementById('proctor-pill').classList.add('active'); document.getElementById('proctor-status-text').textContent='Starting camera…'; await initProctoring(); }
+}
+</script>
+</body>
+</html>

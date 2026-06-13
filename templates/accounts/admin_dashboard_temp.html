@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #0a0e1a;
+            color: #e8edf5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background: #111827;
+            border: 1px solid #1e2d45;
+            border-radius: 20px;
+            padding: 48px;
+            text-align: center;
+            max-width: 480px;
+            width: 90%;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(0,153,255,0.1);
+            border: 1px solid rgba(0,153,255,0.2);
+            color: #0099ff;
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+        h1 { font-family: 'Syne', sans-serif; font-size: 28px; margin-bottom: 10px; }
+        p { color: #6b7a99; font-size: 15px; line-height: 1.6; margin-bottom: 28px; }
+        .links { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .link-btn {
+            background: #1a2235;
+            border: 1px solid #1e2d45;
+            color: #e8edf5;
+            border-radius: 10px;
+            padding: 12px 20px;
+            text-decoration: none;
+            font-size: 14px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .link-btn:hover { border-color: #0099ff; background: #1e2d45; }
+        .logout-btn {
+            background: transparent;
+            border: 1px solid #1e2d45;
+            color: #6b7a99;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .logout-btn:hover { border-color: #ff4d6d; color: #ff4d6d; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="badge">Admin</div>
+    <h1>Welcome, {{ user.get_full_name }}! 🛠️</h1>
+    <p>You're logged in as admin. Real admin dashboard coming soon!</p>
+    <div class="links">
+        <a href="/admin/" class="link-btn">🔧 Django Admin Panel</a>
+        <a href="/admin/exams/exam/" class="link-btn">📋 Manage Exams</a>
+        <a href="/admin/exams/question/" class="link-btn">❓ Manage Questions</a>
+    </div>
+    <form method="POST" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="logout-btn">← Logout</button>
+    </form>
+</div>
+</body>
+</html>

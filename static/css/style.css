@@ -1,0 +1,30 @@
+:root {
+    --indigo: #4F46E5;
+    --bg-dark: #0F172A;
+    --sidebar-dark: #1E293B;
+    --text-light: #F8FAFC;
+    --border-light: rgba(255, 255, 255, 0.1);
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-light);
+}
+
+.sidebar {
+    width: 260px;
+    background: var(--sidebar-dark);
+    height: 100vh;
+    border-right: 1px solid var(--border-light);
+}
+
+.card {
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+}

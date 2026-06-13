@@ -1,0 +1,239 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Attempts — SkillMint{% endblock %}
+{% block nav_attempts %}active{% endblock %}
+{% block page_title %}Exam Attempts{% endblock %}
+
+{% block content %}
+<style>
+    .badge-done      { background:rgba(0,242,173,0.1);   color:#00f2ad; border:1px solid rgba(0,242,173,0.2); }
+    .badge-live      { background:rgba(59,130,246,0.1);  color:#3b82f6; border:1px solid rgba(59,130,246,0.2); }
+    .badge-abandoned { background:rgba(255,255,255,0.05);color:var(--muted2); border:1px solid var(--glass-border); }
+    .badge-pass      { background:rgba(0,242,173,0.15);  color:#00f2ad; font-weight:700; }
+    .badge-fail      { background:rgba(255,77,109,0.15); color:#ff4d6d; font-weight:700; }
+
+    .risk-pill {
+        display:inline-flex; align-items:center; gap:5px;
+        padding:3px 10px; border-radius:20px;
+        font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px;
+    }
+    .risk-high   { background:rgba(255,77,109,0.12);  color:var(--danger);  border:1px solid rgba(255,77,109,0.3); }
+    .risk-medium { background:rgba(245,166,35,0.12);  color:var(--warning); border:1px solid rgba(245,166,35,0.3); }
+    .risk-low    { background:rgba(0,212,170,0.10);   color:var(--teal);    border:1px solid rgba(0,212,170,0.2); }
+
+    .filter-wrap {
+        margin-bottom:24px; background:rgba(255,255,255,0.02);
+        padding:18px 20px; border-radius:18px;
+        border:1px solid var(--glass-border); backdrop-filter:blur(10px);
+    }
+    .filter-form { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .f-select {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--glass-border);
+        color: #f1f5f9;        /* ← explicit hex instead of var(--text) */
+        padding: 9px 14px;
+        border-radius: 11px;
+        outline: none;
+        font-size: 13px;
+        font-family: inherit;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        background-size: 14px;
+        padding-right: 32px;
+        cursor: pointer;
+        background-color: #0f1a2e;   /* ← solid fallback for native dropdown */
+    }
+    .f-select option {
+        background: #0f1a2e;
+        color: #f1f5f9;
+    }
+    .f-select:focus {
+        border-color: var(--accent);
+        outline: none;
+    }
+    .f-btn {
+        padding:9px 22px; background:rgba(255,140,66,0.1);
+        border:1px solid rgba(255,140,66,0.25); color:var(--accent);
+        border-radius:11px; font-weight:600; font-size:13px;
+        cursor:pointer; transition:0.2s; font-family:inherit;
+    }
+    .f-btn:hover { background:var(--accent); color:#000; }
+    .f-clear {
+        color:var(--danger); text-decoration:none; font-size:13px; font-weight:500;
+        padding:9px 14px; border:1px solid rgba(255,77,109,0.2);
+        border-radius:11px; background:rgba(255,77,109,0.05); transition:0.2s;
+    }
+    .f-clear:hover { background:rgba(255,77,109,0.12); }
+
+    .summary-pills {
+        display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;
+    }
+    .sum-pill {
+        padding:5px 14px; border-radius:20px; font-size:12px; font-weight:600;
+        background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); color:var(--muted2);
+    }
+    .sum-pill span { color:var(--text); margin-left:4px; }
+
+    table { width:100%; border-collapse:collapse; }
+    thead th {
+        padding:14px 16px; text-align:left;
+        font-size:10px; font-weight:600; color:var(--muted2);
+        text-transform:uppercase; letter-spacing:1.2px;
+        border-bottom:1px solid var(--glass-border);
+        background:rgba(255,255,255,0.02);
+    }
+    tbody tr { border-bottom:1px solid rgba(255,255,255,0.03); transition:background 0.2s; }
+    tbody tr:last-child { border-bottom:none; }
+    tbody tr:hover { background:rgba(255,255,255,0.02); }
+    td { padding:14px 16px; vertical-align:middle; }
+
+    .student-name { font-weight:600; color:#fff; font-size:13.5px; margin-bottom:2px; }
+    .student-user { font-size:11px; color:var(--muted2); font-family:'DM Mono',monospace; }
+
+    .v-count-badge {
+        display:inline-flex; align-items:center; gap:4px;
+        font-size:11px; font-weight:600; font-family:'DM Mono',monospace;
+        color:var(--muted2);
+    }
+    .v-count-badge.has-v { color:var(--danger); }
+
+    .view-btn {
+        padding:6px 14px; border-radius:9px;
+        border:1px solid var(--glass-border);
+        background:rgba(255,255,255,0.03); color:var(--muted2);
+        text-decoration:none; font-size:12px; font-weight:600;
+        transition:0.2s; display:inline-block;
+    }
+    .view-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(255,140,66,0.05); }
+
+    .empty-state { padding:80px 20px; text-align:center; }
+    .empty-state .empty-icon { font-size:48px; margin-bottom:20px; opacity:0.3; }
+    .empty-state p { color:var(--muted2); font-size:15px; }
+</style>
+
+<!-- Filter Bar -->
+<div class="filter-wrap">
+    <form class="filter-form" method="GET">
+        <select name="exam" class="f-select" style="min-width:220px;">
+            <option value="">All Exams</option>
+            {% for exam in exams %}
+            <option value="{{ exam.id }}" {% if selected_exam == exam.id|stringformat:"s" %}selected{% endif %}>{{ exam.title }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="status" class="f-select">
+            <option value="">All Status</option>
+            <option value="completed"  {% if status == 'completed'  %}selected{% endif %}>Completed</option>
+            <option value="in_progress"{% if status == 'in_progress'%}selected{% endif %}>In Progress</option>
+            <option value="abandoned"  {% if status == 'abandoned'  %}selected{% endif %}>Abandoned</option>
+        </select>
+
+        <select name="risk" class="f-select">
+            <option value="">All Risk Levels</option>
+            <option value="high"   {% if risk == 'high'   %}selected{% endif %}>🔴 High Risk</option>
+            <option value="medium" {% if risk == 'medium' %}selected{% endif %}>🟡 Medium Risk</option>
+            <option value="low"    {% if risk == 'low'    %}selected{% endif %}>🟢 Low Risk</option>
+        </select>
+
+        <button type="submit" class="f-btn">Filter</button>
+        {% if selected_exam or status or risk %}
+        <a href="{% url 'attempt_list' %}" class="f-clear">✕ Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Summary pills -->
+<div class="summary-pills">
+    <div class="sum-pill">Total<span>{{ attempts|length }}</span></div>
+    <div class="sum-pill">🔴 High Risk<span>{{ attempts|length }}</span></div>
+</div>
+
+<!-- Table -->
+<div class="panel" style="background:var(--glass-bg);border-radius:20px;border:1px solid var(--glass-border);overflow:hidden;backdrop-filter:blur(20px);">
+    {% if attempts %}
+    <table>
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Exam</th>
+                <th>Started</th>
+                <th>Duration</th>
+                <th>Score</th>
+                <th>Violations</th>
+                <th>Risk</th>
+                <th>Status</th>
+                <th>Result</th>
+                <th style="text-align:right; padding-right:20px;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for attempt in attempts %}
+            <tr>
+                <td>
+                    <div class="student-name">{{ attempt.student.get_full_name|default:attempt.student.username }}</div>
+                    <div class="student-user">{{ attempt.student.username }}</div>
+                </td>
+                <td style="font-size:13px; color:var(--accent); max-width:160px;">
+                    {{ attempt.exam.title|truncatechars:28 }}
+                </td>
+                <td style="font-size:12px; color:var(--muted2);">
+                    {{ attempt.start_time|date:"d M Y, H:i" }}
+                </td>
+                <td style="font-family:'DM Mono',monospace; font-size:13px;">
+                    {% if attempt.get_duration %}{{ attempt.get_duration|floatformat:0 }}m{% else %}—{% endif %}
+                </td>
+                <td style="font-family:'DM Mono',monospace; font-size:13px;">
+                    {% if attempt.score %}
+                    <span style="color:#fff; font-weight:600;">{{ attempt.score }}</span>
+                    <span style="color:var(--muted2);">/{{ attempt.exam.total_marks }}</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    <span class="v-count-badge {% if attempt.v_count > 0 %}has-v{% endif %}">
+                        {% if attempt.v_count > 0 %}⚑{% endif %}
+                        {{ attempt.v_count }} violation{{ attempt.v_count|pluralize }}
+                        {% if attempt.tab_switches > 0 %}
+                        · {{ attempt.tab_switches }} tab
+                        {% endif %}
+                    </span>
+                </td>
+                <td>
+                    <span class="risk-pill risk-{{ attempt.risk }}">
+                        {% if attempt.risk == 'high' %}🔴{% elif attempt.risk == 'medium' %}🟡{% else %}🟢{% endif %}
+                        {{ attempt.risk }}
+                    </span>
+                </td>
+                <td>
+                    {% if attempt.status == 'completed' %}
+                    <span class="badge badge-done" style="padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;">Done</span>
+                    {% elif attempt.status == 'in_progress' %}
+                    <span class="badge badge-live" style="padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;">Live</span>
+                    {% else %}
+                    <span class="badge badge-abandoned" style="padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;">Abandoned</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if attempt.result == 'pass' %}
+                    <span class="badge badge-pass" style="padding:3px 9px;border-radius:8px;font-size:11px;">✓ Pass</span>
+                    {% elif attempt.result == 'fail' %}
+                    <span class="badge badge-fail" style="padding:3px 9px;border-radius:8px;font-size:11px;">✗ Fail</span>
+                    {% else %}
+                    <span style="color:var(--muted2);font-size:12px;">—</span>
+                    {% endif %}
+                </td>
+                <td style="text-align:right; padding-right:16px;">
+                    <a href="{% url 'attempt_detail' attempt.id %}" class="view-btn">View →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📝</div>
+        <p>No attempts found{% if selected_exam or status or risk %} matching the current filters{% endif %}.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

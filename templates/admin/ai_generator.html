@@ -1,0 +1,263 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}AI Generator — SkillMint{% endblock %}
+{% block nav_ai %}active{% endblock %}
+{% block page_title %}AI Question Generator{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ── Glass Question Cards ── */
+    .q-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-glass);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 16px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        backdrop-filter: blur(5px);
+    }
+    .q-card:hover { background: rgba(255, 255, 255, 0.05); transform: translateY(-2px); }
+    .q-card.selected { 
+        border-color: #00f2ad; 
+        background: rgba(0, 242, 173, 0.05); 
+        box-shadow: 0 0 20px rgba(0, 242, 173, 0.1);
+    }
+
+    .q-text { font-size: 14.5px; font-weight: 500; color: #fff; line-height: 1.6; }
+    
+    /* ── Options Grid ── */
+    .options-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+    .option-item {
+        padding: 10px 14px; border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-glass);
+        font-size: 13px; color: var(--text-muted);
+    }
+    .option-item.correct { 
+        background: rgba(0, 242, 173, 0.1); 
+        border-color: rgba(0, 242, 173, 0.3); 
+        color: #00f2ad; 
+        font-weight: 600; 
+    }
+
+    /* ── Futuristic Loading Overlay ── */
+    .loading-overlay { 
+        display:none; position:fixed; inset:0; 
+        background: rgba(7, 11, 20, 0.8); 
+        backdrop-filter: blur(15px);
+        z-index: 9999; align-items: center; justify-content: center; flex-direction: column; 
+    }
+    .loading-overlay.show { display: flex; animation: fadeIn 0.4s ease; }
+    
+    .spinner { 
+        width: 60px; height: 60px; border: 4px solid rgba(0, 242, 173, 0.1); 
+        border-top-color: #00f2ad; border-radius: 50%; 
+        animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite; 
+        filter: drop-shadow(0 0 10px #00f2ad);
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .glass-input {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border: 1px solid var(--border-glass) !important;
+        color: #fff !important;
+        border-radius: 12px !important;
+        padding: 12px 15px !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <h2 style="font-family:'Syne',sans-serif; margin-top: 25px; color:#fff; letter-spacing: 1px;">AI GENERATOR ENGINE IS ACTIVE</h2>
+    <p style="font-size:14px; color: #00f2ad; opacity: 0.8;">Generating your questions...</p>
+</div>
+
+<div style="display:grid; grid-template-columns: 380px 1fr; gap:30px; align-items:start">
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="panel" style="background: var(--card-glass); border-radius: 24px; border: 1px solid var(--border-glass); backdrop-filter: blur(20px);">
+            <div class="panel-header" style="border-bottom: 1px solid var(--border-glass); padding: 20px;">
+                <div class="panel-title" style="color: #00f2ad; font-weight: 700;">🤖 Parameters</div>
+            </div>
+            <div class="panel-body" style="padding: 20px;">
+                <form method="POST" id="generateForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="generate">
+                    <div style="display: flex; flex-direction: column; gap: 18px;">
+                        <div class="field">
+                            <label style="color: var(--text-muted); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; display: block;">Topic / Subject</label>
+                            <input type="text" name="topic" class="form-input glass-input" placeholder="e.g. Python, SQL, React" value="{{ form_data.topic|default:'' }}" required>
+                        </div>
+                        <div class="field">
+                            <label style="color: var(--text-muted); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; display: block;">Type</label>
+                            <select name="question_type" class="form-select glass-input">
+                                <option value="mcq" {% if form_data.question_type == 'mcq' %}selected{% endif %}>Multiple Choice</option>
+                                <option value="true_false" {% if form_data.question_type == 'true_false' %}selected{% endif %}>True / False</option>
+                                <option value="short_answer" {% if form_data.question_type == 'short_answer' %}selected{% endif %}>Short Answer</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label style="color: var(--text-muted); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; display: block;">Difficulty</label>
+                            <select name="difficulty" class="form-select glass-input">
+                                <option value="easy" {% if form_data.difficulty == 'easy' %}selected{% endif %}>Easy</option>
+                                <option value="medium" {% if form_data.difficulty == 'medium' or not form_data.difficulty %}selected{% endif %}>Medium</option>
+                                <option value="hard" {% if form_data.difficulty == 'hard' %}selected{% endif %}>Hard</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label style="color: var(--text-muted); font-size: 12px; text-transform: uppercase; margin-bottom: 8px; display: block;">Quantity</label>
+                            <select name="count" class="form-select glass-input">
+                                <option value="5">5 Questions</option>
+                                <option value="10" selected>10 Questions</option>
+                                <option value="15">15 Questions</option>
+                                <option value="20">20 Questions</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-glass-teal" style="width:100%; padding:14px; border-radius: 12px; font-weight: 700; background: rgba(0, 242, 173, 0.1); border: 1px solid #00f2ad; color: #00f2ad; cursor: pointer; transition: 0.3s;" onclick="showLoading()">
+                            🚀 Generate Questions
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if generated_questions %}
+        <div class="panel" style="background: rgba(255, 140, 66, 0.05); border: 1px solid rgba(255, 140, 66, 0.2); border-radius: 24px; backdrop-filter: blur(20px);">
+            <div class="panel-body" style="padding: 20px;">
+                <form method="POST" id="saveForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save">
+                    <input type="hidden" name="difficulty" value="{{ form_data.difficulty }}">
+                    <input type="hidden" name="question_type" value="{{ form_data.question_type }}">
+                    <input type="hidden" name="topic" value="{{ form_data.topic }}">
+                    <input type="hidden" name="questions_json" id="questionsJson">
+                    <label style="color: var(--accent-primary); font-size: 11px; text-transform: uppercase; font-weight: 700;">Target Destination</label>
+                    <select name="exam_id" class="form-select glass-input" style="margin: 10px 0 15px 0; border-color: rgba(255, 140, 66, 0.2) !important;" required>
+                        <option value="">Select Exam...</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}">{{ exam.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn-glass-admin" style="width:100%; padding:14px; border-radius: 12px; font-weight: 700; background: var(--accent-glow); border: 1px solid var(--accent-primary); color: var(--accent-primary); cursor: pointer;" onclick="prepareJson()">
+                        💾 Save Selected (→)
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="panel" style="background: var(--card-glass); border-radius: 24px; border: 1px solid var(--border-glass); backdrop-filter: blur(20px); min-height: 600px;">
+        {% if generated_questions %}
+        <div class="panel-header" style="padding: 25px; border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h3 style="color: #fff; margin: 0;">Output Stream</h3>
+                <span style="font-size: 12px; color: #00f2ad;">{{ generated_questions|length }} nodes generated for "{{ form_data.topic }}"</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <label style="font-size: 13px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="selectAll" onchange="toggleAll(this)" style="accent-color: #00f2ad; width: 18px; height: 18px;"> Select All
+                </label>
+                <span id="selectedCount" style="font-family: 'Space Grotesk', monospace; color: #00f2ad; background: rgba(0, 242, 173, 0.1); padding: 4px 12px; border-radius: 20px; font-size: 12px;">0 Selected</span>
+            </div>
+        </div>
+        
+        <div style="padding: 25px;">
+            <div id="questionsList">
+                {% for q in generated_questions %}
+                <div class="q-card" id="qcard-{{ forloop.counter0 }}" onclick="toggleQuestion({{ forloop.counter0 }})">
+                    <div style="display: flex; gap: 15px; align-items: flex-start;">
+                        <input type="checkbox" class="q-checkbox" data-index="{{ forloop.counter0 }}" style="accent-color: #00f2ad; width: 18px; height: 18px; margin-top: 4px;" onclick="event.stopPropagation(); updateCount()">
+                        <div style="flex: 1;">
+                            <div class="q-text">{{ q.question }}</div>
+                            
+                            {% if q.options %}
+                            <div class="options-list">
+                                {% for option in q.options %}
+                                <div class="option-item {% if option == q.correct_answer %}correct{% endif %}">
+                                    {{ option }}
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div style="margin-top: 15px; color: #00f2ad; font-size: 13px; font-weight: 600;">✓ Correct: {{ q.correct_answer }}</div>
+                            {% endif %}
+                            
+                            {% if q.explanation %}
+                            <div style="margin-top: 12px; font-size: 12px; color: var(--text-muted); font-style: italic; border-left: 2px solid rgba(0,242,173,0.3); padding-left: 10px;">
+                                {{ q.explanation }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div style="font-family: 'Space Grotesk', monospace; font-size: 11px; color: var(--text-muted); border: 1px solid var(--border-glass); padding: 4px 8px; border-radius: 6px;">
+                            {{ q.marks|default:2 }}pts
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div style="padding: 120px 40px; text-align: center;">
+            <div style="font-size: 64px; margin-bottom: 25px; filter: drop-shadow(0 0 15px rgba(0, 242, 173, 0.2));">🤖</div>
+            <h2 style="font-family: 'Syne', sans-serif; color: #fff;">Genesis Engine Ready</h2>
+            <p style="color: var(--text-muted); max-width: 400px; margin: 15px auto; line-height: 1.6;">
+                Configure the parameters on the left to start the AI question generation process.
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if generated_questions %}
+<script>const questionsData = {{ generated_questions|safe }};</script>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showLoading() {
+    document.getElementById('loadingOverlay').classList.add('show');
+}
+
+function toggleQuestion(index) {
+    const checkbox = document.querySelector(`.q-checkbox[data-index="${index}"]`);
+    checkbox.checked = !checkbox.checked;
+    updateCardStyle(index, checkbox.checked);
+    updateCount();
+}
+
+function updateCardStyle(index, checked) {
+    const card = document.getElementById(`qcard-${index}`);
+    if (checked) card.classList.add('selected');
+    else card.classList.remove('selected');
+}
+
+function toggleAll(master) {
+    document.querySelectorAll('.q-checkbox').forEach((cb, i) => {
+        cb.checked = master.checked;
+        updateCardStyle(i, master.checked);
+    });
+    updateCount();
+}
+
+function updateCount() {
+    const selected = document.querySelectorAll('.q-checkbox:checked').length;
+    document.getElementById('selectedCount').textContent = `${selected} Selected`;
+}
+
+function prepareJson() {
+    const checkboxes = document.querySelectorAll('.q-checkbox:checked');
+    const selected = Array.from(checkboxes).map(cb => questionsData[parseInt(cb.dataset.index)]);
+    if (selected.length === 0) {
+        alert('Please select at least one question to save.');
+        return false;
+    }
+    document.getElementById('questionsJson').value = JSON.stringify(selected);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Add Question{% endblock %}
+{% block nav_questions %}active{% endblock %}
+{% block page_title %}Add Question{% endblock %}
+{% block breadcrumb %}
+<div class="breadcrumb"><a href="{% url 'question_list' %}">Questions</a> <span>/</span> Add</div>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'question_list' %}" class="btn btn-outline">← Back</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #tf-options { display: none; }
+    #mcq-options { display: block; }
+    #short-answer-note { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 760px">
+<form method="POST">
+    {% csrf_token %}
+
+    <div class="panel">
+        <div class="panel-header"><div class="panel-title">Question Details</div></div>
+        <div class="panel-body">
+            <div class="form-grid" style="gap:16px">
+
+                <div class="field">
+                    <label>Exam *</label>
+                    <select name="exam" class="form-select" required>
+                        <option value="">Select Exam</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}" {% if selected_exam == exam.id|stringformat:"s" %}selected{% endif %}>{{ exam.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Question Type *</label>
+                    <select name="question_type" class="form-select" id="qTypeSelect" required onchange="handleTypeChange(this.value)">
+                        <option value="mcq">Multiple Choice (MCQ)</option>
+                        <option value="true_false">True / False</option>
+                        <option value="short_answer">Short Answer</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Question Text *</label>
+                    <textarea name="question_text" class="form-textarea" placeholder="Enter your question here..." required style="min-height:100px"></textarea>
+                </div>
+
+                <!-- MCQ Options -->
+                <div id="mcq-options">
+                    <label style="display:block; font-size:12px; font-weight:500; color:var(--muted2); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.6px">Answer Options *</label>
+                    <div class="options-grid">
+                        <div class="field">
+                            <label>Option A</label>
+                            <input type="text" name="option_1" class="form-input" placeholder="Option A">
+                        </div>
+                        <div class="field">
+                            <label>Option B</label>
+                            <input type="text" name="option_2" class="form-input" placeholder="Option B">
+                        </div>
+                        <div class="field">
+                            <label>Option C</label>
+                            <input type="text" name="option_3" class="form-input" placeholder="Option C">
+                        </div>
+                        <div class="field">
+                            <label>Option D</label>
+                            <input type="text" name="option_4" class="form-input" placeholder="Option D">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Short Answer Note -->
+                <div id="short-answer-note" style="background:rgba(0,153,255,0.08); border:1px solid rgba(0,153,255,0.2); border-radius:10px; padding:12px 16px; font-size:13px; color:var(--accent2)">
+                    💡 For short answer questions, enter the expected correct answer below. AI grading will check for semantic similarity.
+                </div>
+
+                <div class="field">
+                    <label>Correct Answer *</label>
+                    <input type="text" name="correct_answer" class="form-input" placeholder="Enter the correct answer" required>
+                </div>
+
+                <div class="field">
+                    <label>Explanation (optional)</label>
+                    <textarea name="explanation" class="form-textarea" placeholder="Explain why this is the correct answer..." style="min-height:70px"></textarea>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px">
+                    <div class="field">
+                        <label>Marks *</label>
+                        <input type="number" name="marks" class="form-input" value="2" min="1" required>
+                    </div>
+                    <div class="field">
+                        <label>Difficulty</label>
+                        <select name="difficulty" class="form-select">
+                            <option value="easy">Easy</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Order</label>
+                        <input type="number" name="order" class="form-input" value="0" min="0">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex; gap:10px">
+        <button type="submit" name="action" value="save" class="btn btn-primary">Save Question →</button>
+        <button type="submit" name="add_another" value="1" class="btn btn-teal">Save & Add Another</button>
+        <a href="{% url 'question_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+</form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function handleTypeChange(type) {
+    document.getElementById('mcq-options').style.display = type === 'mcq' ? 'block' : 'none';
+    document.getElementById('short-answer-note').style.display = type === 'short_answer' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

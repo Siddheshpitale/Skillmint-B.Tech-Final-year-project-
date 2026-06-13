@@ -1,0 +1,64 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Remove Student{% endblock %}
+{% block nav_students %}active{% endblock %}
+{% block page_title %}Remove Student{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'student_detail' student.id %}" class="btn btn-outline">← Back</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:500px; margin:0 auto">
+    <div class="panel" style="border-color:rgba(255,77,109,0.3)">
+        <div class="panel-body" style="padding:40px; text-align:center">
+            <div style="font-size:52px; margin-bottom:16px">⚠️</div>
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; margin-bottom:8px">
+                Remove "{{ student.get_full_name }}"?
+            </div>
+            <div style="color:var(--text-muted); font-size:14px; margin-bottom:6px">
+                {{ student.email }}
+            </div>
+            {% if student.department %}
+            <div style="margin-bottom:20px">
+                <span class="badge badge-mcq">{{ student.get_department_display }}</span>
+            </div>
+            {% endif %}
+
+            <div style="background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.2);
+                border-radius:12px; padding:16px; margin:20px 0; text-align:left; font-size:13.5px">
+                <div>📝 {{ student.exam_attempts.count }} exam attempt(s) will be deleted</div>
+                <div style="margin-top:6px">👤 Student account will be permanently removed</div>
+                <div style="margin-top:6px">🚫 Student will not be able to login again</div>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="field" style="text-align:left; margin-bottom:20px">
+                    <label style="display:block; font-size:12px; font-weight:600; color:var(--text-muted);
+                        margin-bottom:8px; text-transform:uppercase; letter-spacing:0.8px">
+                        Reason for Removal *
+                    </label>
+                    <select name="reason" class="form-select" required>
+                        <option value="">Select reason...</option>
+                        <option value="Malpractice during exam">Malpractice during exam</option>
+                        <option value="Impersonation detected">Impersonation detected</option>
+                        <option value="Multiple tab switches">Excessive tab switching</option>
+                        <option value="Unauthorized access attempt">Unauthorized access attempt</option>
+                        <option value="Account misuse">Account misuse</option>
+                        <option value="Student request">Student request</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div style="color:var(--danger); font-size:13px; margin-bottom:24px; font-weight:500">
+                    ⚠️ This action cannot be undone.
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:center">
+                    <a href="{% url 'student_detail' student.id %}" class="btn btn-outline">Cancel</a>
+                    <button type="submit" class="btn btn-danger">Yes, Remove Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

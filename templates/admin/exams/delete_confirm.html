@@ -1,0 +1,30 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Delete {{ exam.title }}{% endblock %}
+{% block nav_exams %}active{% endblock %}
+{% block page_title %}Delete Exam{% endblock %}
+{% block topbar_actions %}<a href="{% url 'exam_detail' exam.id %}" class="btn btn-outline">← Back</a>{% endblock %}
+
+{% block content %}
+<div style="max-width:480px; margin:0 auto">
+    <div class="panel">
+        <div class="panel-body" style="padding:40px; text-align:center">
+            <div style="font-size:48px; margin-bottom:16px">🗑️</div>
+            <div style="font-family:'Syne',sans-serif; font-size:20px; font-weight:700; margin-bottom:8px">Delete "{{ exam.title }}"?</div>
+            <div style="color:var(--muted2); font-size:14px; margin-bottom:8px">This will permanently delete:</div>
+            <div style="background:rgba(255,77,109,0.08); border:1px solid rgba(255,77,109,0.2); border-radius:10px; padding:16px; margin:20px 0; text-align:left; font-size:13.5px">
+                <div>📋 {{ exam.get_question_count }} questions</div>
+                <div style="margin-top:6px">📝 {{ exam.get_attempts_count }} student attempts</div>
+                <div style="margin-top:6px">📊 All related student answers</div>
+            </div>
+            <div style="color:var(--danger); font-size:13px; margin-bottom:24px; font-weight:500">This action cannot be undone.</div>
+            <div style="display:flex; gap:10px; justify-content:center">
+                <a href="{% url 'exam_detail' exam.id %}" class="btn btn-outline">Cancel</a>
+                <form method="POST">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Yes, Delete Permanently</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #02040a;
+            --surface:   rgba(10, 15, 28, 0.8);
+            --surface2:  rgba(15, 23, 42, 0.6);
+            --border:    rgba(255, 255, 255, 0.08);
+            --border2:   rgba(255, 255, 255, 0.12);
+            --text:      #f1f5f9;
+            --muted:     #64748b;
+            --muted2:    #94a3b8;
+            --teal:      #00d4aa;
+            --teal-glow: rgba(0, 212, 170, 0.15);
+            --blue:      #3b82f6;
+            --orange:    #ff8c42;
+            --danger:    #ff4d6d;
+            --warning:   #f5a623;
+            --sidebar-w: 260px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex;
+        }
+
+        body::before {
+            content: ''; position: fixed; inset: 0; z-index: -1;
+            background:
+                radial-gradient(ellipse 60% 50% at 10% 0%, rgba(0,212,170,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 90% 100%, rgba(59,130,246,0.05) 0%, transparent 60%);
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: var(--sidebar-w); min-height: 100vh;
+            background: rgba(5, 8, 20, 0.9);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border);
+            position: fixed; top: 0; left: 0; z-index: 100;
+            display: flex; flex-direction: column;
+        }
+        .sidebar-logo {
+            padding: 24px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px; text-decoration: none;
+        }
+        .logo-mark {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700; font-size: 17px; color: #02040a;
+            box-shadow: 0 4px 12px var(--teal-glow); flex-shrink: 0;
+        }
+        .logo-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700; font-size: 19px;
+            background: linear-gradient(135deg, var(--text), var(--teal));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .sidebar-nav { flex: 1; padding: 20px 12px; overflow-y: auto; }
+        .nav-section {
+            font-size: 10px; font-weight: 700; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 1.5px;
+            padding: 0 10px; margin: 20px 0 8px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 14px; border-radius: 12px;
+            text-decoration: none; color: var(--muted2);
+            font-size: 14px; font-weight: 500;
+            transition: all 0.2s; margin-bottom: 4px;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+        .nav-item.active { background: var(--teal-glow); color: var(--teal); border-color: rgba(0,212,170,0.15); }
+        .nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+        .sidebar-bottom { padding: 16px 12px; border-top: 1px solid var(--border); }
+        .student-card {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px; background: var(--surface2);
+            border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px;
+        }
+        .student-avatar {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700; font-size: 15px; color: #02040a; flex-shrink: 0;
+        }
+        .student-name { font-size: 13px; font-weight: 600; }
+        .student-dept { font-size: 11px; color: var(--muted2); margin-top: 1px; }
+        .logout-btn {
+            width: 100%; padding: 11px; background: transparent;
+            border: 1px solid var(--border); border-radius: 12px; color: var(--muted2);
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s;
+        }
+        .logout-btn:hover { border-color: var(--danger); color: var(--danger); background: rgba(255,77,109,0.05); }
+
+        /* ── MAIN ── */
+        .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            padding: 18px 32px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(2,4,10,0.6); backdrop-filter: blur(12px);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .topbar-left h1 { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
+        .topbar-left p  { font-size: 13px; color: var(--muted2); margin-top: 2px; }
+        .dept-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 14px; border-radius: 20px;
+            background: var(--teal-glow); border: 1px solid rgba(0,212,170,0.2);
+            font-size: 12px; font-weight: 600; color: var(--teal);
+        }
+        .content { padding: 28px 32px; }
+
+        /* ── STATS ── */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 20px; backdrop-filter: blur(10px);
+            transition: transform 0.2s, border-color 0.2s; position: relative; overflow: hidden;
+        }
+        .stat-card:hover { transform: translateY(-2px); border-color: var(--border2); }
+        .stat-card::after {
+            content: ''; position: absolute; top: -20px; right: -20px;
+            width: 80px; height: 80px; border-radius: 50%; opacity: 0.08; filter: blur(15px);
+        }
+        .stat-card.c1::after { background: var(--teal); }
+        .stat-card.c2::after { background: var(--blue); }
+        .stat-card.c3::after { background: var(--orange); }
+        .stat-card.c4::after { background: var(--warning); }
+        .stat-icon { font-size: 20px; margin-bottom: 12px; }
+        .stat-val { font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+        .stat-card.c1 .stat-val { color: var(--teal); }
+        .stat-card.c2 .stat-val { color: var(--blue); }
+        .stat-card.c3 .stat-val { color: var(--orange); }
+        .stat-card.c4 .stat-val { color: var(--warning); }
+        .stat-label { font-size: 12.5px; color: var(--muted2); }
+
+        /* ── MAIN GRID ── */
+        .main-grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+
+        /* ── PANEL ── */
+        .panel {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 18px; overflow: hidden; margin-bottom: 20px; backdrop-filter: blur(10px);
+        }
+        .panel-header {
+            padding: 16px 22px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .panel-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; }
+
+        /* ── EXAM CARDS ── */
+        .exam-grid { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+        .exam-card {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 14px; padding: 18px 20px;
+            transition: all 0.25s; position: relative; overflow: hidden;
+        }
+        .exam-card:hover {
+            border-color: var(--teal); background: rgba(0,212,170,0.04);
+            transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        }
+        .exam-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+        .exam-title { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+        .exam-topic { font-size: 12.5px; color: var(--muted2); }
+        .exam-meta { display: flex; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+        .meta-item { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted2); }
+        .meta-item span { font-family: 'DM Mono', monospace; color: var(--text); }
+        .exam-footer { display: flex; align-items: center; justify-content: space-between; }
+
+        /* Badges */
+        .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-easy     { background: rgba(0,212,170,0.12);  color: var(--teal);    border: 1px solid rgba(0,212,170,0.25); }
+        .badge-medium   { background: rgba(245,166,35,0.12); color: var(--warning); border: 1px solid rgba(245,166,35,0.25); }
+        .badge-hard     { background: rgba(255,77,109,0.12); color: var(--danger);  border: 1px solid rgba(255,77,109,0.25); }
+        .badge-dept     { background: rgba(59,130,246,0.12); color: var(--blue);    border: 1px solid rgba(59,130,246,0.25); }
+        .badge-all      { background: rgba(148,163,184,0.1); color: var(--muted2);  border: 1px solid var(--border); }
+        .badge-pass     { background: rgba(0,212,170,0.12);  color: var(--teal);    border: 1px solid rgba(0,212,170,0.25); }
+        .badge-fail     { background: rgba(255,77,109,0.12); color: var(--danger);  border: 1px solid rgba(255,77,109,0.25); }
+        .badge-progress { background: rgba(59,130,246,0.12); color: var(--blue);    border: 1px solid rgba(59,130,246,0.25); }
+
+        /* Buttons */
+        .btn {
+            padding: 9px 18px; border-radius: 10px;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px;
+            cursor: pointer; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.2s; border: none;
+        }
+        .btn-start { background: linear-gradient(135deg, var(--teal), var(--blue)); color: #02040a; box-shadow: 0 4px 12px var(--teal-glow); }
+        .btn-start:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--teal-glow); }
+        .btn-view-results { background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.2); color: var(--teal); }
+        .btn-view-results:hover { background: rgba(0,212,170,0.15); }
+
+        /* ── ATTEMPTS TABLE ── */
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            padding: 10px 14px; text-align: left;
+            font-size: 11px; font-weight: 700; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.8px;
+            border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02);
+        }
+        tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,255,255,0.02); }
+        td { padding: 12px 14px; font-size: 13.5px; vertical-align: middle; }
+
+        /* ── LEADERBOARD ── */
+        .leaderboard-list { padding: 8px 0; }
+        .lb-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 20px; border-bottom: 1px solid var(--border); transition: background 0.15s;
+        }
+        .lb-item:last-child { border-bottom: none; }
+        .lb-item:hover { background: rgba(255,255,255,0.02); }
+        .lb-item.is-me { background: var(--teal-glow); }
+        .lb-rank { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; width: 28px; text-align: center; flex-shrink: 0; }
+        .lb-rank.gold   { color: #ffd700; }
+        .lb-rank.silver { color: #c0c0c0; }
+        .lb-rank.bronze { color: #cd7f32; }
+        .lb-rank.other  { color: var(--muted2); }
+        .lb-avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--blue), var(--teal)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: white; flex-shrink: 0; }
+        .lb-name  { font-size: 13px; font-weight: 500; flex: 1; }
+        .lb-you   { font-size: 10px; color: var(--teal); font-weight: 600; margin-left: 4px; }
+        .lb-score { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; color: var(--teal); flex-shrink: 0; }
+
+        .empty-state { padding: 40px; text-align: center; color: var(--muted2); }
+        .empty-icon  { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+        .empty-state p { font-size: 14px; }
+
+        .proctor-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 3px 9px; border-radius: 20px;
+            background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.2);
+            font-size: 10.5px; color: var(--danger); font-weight: 600;
+        }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+    <a href="{% url 'student_dashboard' %}" class="sidebar-logo">
+        <div class="logo-mark">S</div>
+        <div class="logo-text">SkillMint</div>
+    </a>
+    <nav class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="{% url 'student_dashboard' %}" class="nav-item active">
+            <span class="nav-icon">🏠</span> Dashboard
+        </a>
+        <div class="nav-section">Exams</div>
+        <a href="#available-exams" class="nav-item"><span class="nav-icon">📋</span> Available Exams</a>
+        <a href="#my-attempts"     class="nav-item"><span class="nav-icon">📝</span> My Attempts</a>
+        <a href="#leaderboard"     class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+        <a href="{% url 'student_profile' %}" class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    </nav>
+    <div class="sidebar-bottom">
+        <div class="student-card">
+            <div class="student-avatar">{{ student.username|first|upper }}</div>
+            <div>
+                <div class="student-name">{{ student.get_full_name|default:student.username }}</div>
+                <div class="student-dept">{{ student.get_department_display|default:"Student" }}</div>
+            </div>
+        </div>
+        <form method="POST" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">← Sign Out</button>
+        </form>
+    </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+    <div class="topbar">
+    <div class="topbar-left">
+        <h1>Welcome, {{ student.first_name|default:student.username }}! 👋</h1>
+        <p>
+            {{ student.get_department_display|default:"Student" }} ·
+            Batch {{ student.admission_year|default:"—" }} ·
+            Final Year {{ student.admission_year|add:4|default:"—" }}
+        </p>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+        <a href="{% url 'notifications' %}" 
+           title="Notifications"
+           style="position:relative; text-decoration:none; color:var(--muted2); transition:color 0.2s;
+                  display:flex; align-items:center; gap:6px;
+                  padding: 8px 12px; border-radius:10px;
+                  border: 1px solid var(--border);
+                  background: var(--surface2);"
+           onmouseover="this.style.color='var(--teal)';this.style.borderColor='rgba(0,212,170,0.3)'"
+           onmouseout="this.style.color='var(--muted2)';this.style.borderColor='var(--border)'">
+            <span style="font-size:16px;">🔔</span>
+            <span style="font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600;">
+                Notifications
+            </span>
+            {% if unread_count %}
+            <span style="
+                background:var(--danger); color:#fff;
+                font-size:10px; font-weight:700;
+                padding: 1px 6px; border-radius:10px;
+                font-family:'Space Grotesk',sans-serif;
+            ">{{ unread_count }}</span>
+            {% endif %}
+        </a>
+        <div class="dept-badge">🎓 {{ student.get_department_display|default:"Student" }}</div>
+    </div>
+</div>
+
+    <div class="content">
+
+        {% if messages %}
+        {% for message in messages %}
+        <div style="padding:12px 18px; border-radius:12px; margin-bottom:16px; font-size:13.5px;
+            background:rgba(0,212,170,0.08); border:1px solid rgba(0,212,170,0.2); color:var(--teal);">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card c1"><div class="stat-icon">📋</div><div class="stat-val">{{ total_exams_available }}</div><div class="stat-label">Available Exams</div></div>
+            <div class="stat-card c2"><div class="stat-icon">📝</div><div class="stat-val">{{ total_attempted }}</div><div class="stat-label">Exams Attempted</div></div>
+            <div class="stat-card c3"><div class="stat-icon">✅</div><div class="stat-val">{{ total_passed }}</div><div class="stat-label">Exams Passed</div></div>
+            <div class="stat-card c4"><div class="stat-icon">📊</div><div class="stat-val">{{ pass_rate }}%</div><div class="stat-label">Pass Rate</div></div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <div>
+                <!-- Available Exams -->
+                <div class="panel" id="available-exams">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            Available Exams
+                            <span style="color:var(--muted2); font-weight:400; font-size:13px">({{ total_exams_available }})</span>
+                        </div>
+                    </div>
+
+                    {% if available_exams %}
+                    <div class="exam-grid">
+                        {% for exam in available_exams %}
+                        <div class="exam-card">
+                            <div class="exam-card-top">
+                                <div>
+                                    <div class="exam-title">{{ exam.title }}</div>
+                                    <div class="exam-topic">{{ exam.topic }}</div>
+                                </div>
+                                <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end">
+                                    <span class="badge badge-{{ exam.difficulty }}">{{ exam.get_difficulty_display }}</span>
+                                    {% if exam.departments %}
+                                        <div style="display:flex; flex-wrap:wrap; gap:3px; justify-content:flex-end; max-width:160px">
+                                            {% for label in exam.get_department_labels %}
+                                            <span class="badge badge-dept" style="font-size:10px; padding:2px 7px;">{{ label }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <span class="badge badge-all">All Depts</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="exam-meta">
+                                <div class="meta-item">⏱ <span>{{ exam.duration_minutes }} min</span></div>
+                                <div class="meta-item">❓ <span>{{ exam.questions.count }} questions</span></div>
+                                <div class="meta-item">🎯 <span>{{ exam.passing_marks }}/{{ exam.total_marks }} to pass</span></div>
+                                {% if exam.enable_proctoring %}
+                                <span class="proctor-badge">🎥 Proctored</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="exam-footer">
+                                {% if exam.id in attempted_exam_ids %}
+                                    <div style="font-size:12px; color:var(--muted2)">
+                                        Last score:
+                                        {% for attempt in my_attempts %}
+                                        {% if attempt.exam.id == exam.id %}
+                                        <span style="font-family:'DM Mono',monospace; font-weight:600;
+                                            color:{% if attempt.result == 'pass' %}var(--teal){% else %}var(--danger){% endif %}">
+                                            {% if attempt.percentage %}{{ attempt.percentage }}%{% else %}—{% endif %}
+                                        </span>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <a href="{% url 'start_exam' exam.id %}" class="btn btn-view-results">View Results →</a>
+                                {% else %}
+                                    <div style="font-size:12px; color:var(--muted2)">
+                                        {{ exam.attempts.count }} student{{ exam.attempts.count|pluralize }} attempted
+                                    </div>
+                                    <a href="{% url 'start_exam' exam.id %}" class="btn btn-start">Start Exam →</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">📋</div>
+                        <p>No exams available for your department yet.</p>
+                        <p style="font-size:12px; margin-top:6px">Check back later or contact T&amp;P admin.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Recent Attempts -->
+                <div class="panel" id="my-attempts">
+                    <div class="panel-header"><div class="panel-title">My Recent Attempts</div></div>
+                    {% if my_attempts %}
+                    <div style="overflow-x:auto">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Exam</th><th>Date</th><th>Score</th><th>%</th><th>Result</th><th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attempt in my_attempts %}
+                                <tr>
+                                    <td style="font-weight:500">{{ attempt.exam.title|truncatechars:30 }}</td>
+                                    <td style="font-size:12px; color:var(--muted2)">{{ attempt.start_time|date:"d M Y" }}</td>
+                                    <td style="font-family:'DM Mono',monospace; font-size:13px">
+                                        {% if attempt.score %}{{ attempt.score }}/{{ attempt.exam.total_marks }}{% else %}—{% endif %}
+                                    </td>
+                                    <td style="font-family:'DM Mono',monospace; font-size:13px;
+                                        color:{% if attempt.result == 'pass' %}var(--teal){% elif attempt.result == 'fail' %}var(--danger){% else %}var(--muted2){% endif %}">
+                                        {% if attempt.percentage %}{{ attempt.percentage }}%{% else %}—{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if attempt.result == 'pass' %}<span class="badge badge-pass">✓ Pass</span>
+                                        {% elif attempt.result == 'fail' %}<span class="badge badge-fail">✗ Fail</span>
+                                        {% elif attempt.status == 'in_progress' %}<span class="badge badge-progress">Live</span>
+                                        {% else %}<span style="color:var(--muted); font-size:12px">—</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if attempt.status == 'completed' %}
+                                        <a href="{% url 'exam_results' attempt.id %}" style="font-size:12px; color:var(--teal); text-decoration:none; font-weight:600;">View →</a>
+                                        {% elif attempt.status == 'in_progress' %}
+                                        <a href="{% url 'take_exam' attempt.id %}" style="font-size:12px; color:var(--blue); text-decoration:none; font-weight:600;">Resume →</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <p>You haven't attempted any exams yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right: Leaderboard -->
+            <div>
+                <div class="panel" id="leaderboard">
+                    <div class="panel-header"><div class="panel-title">🏆 Department Leaderboard</div></div>
+
+                    {% if my_rank %}
+                    <div style="padding:14px 20px; background:var(--teal-glow); border-bottom:1px solid var(--border);">
+                        <div style="font-size:12px; color:var(--muted2); margin-bottom:2px">Your Rank</div>
+                        <div style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; color:var(--teal)">
+                            #{{ my_rank }}
+                            <span style="font-size:13px; color:var(--muted2); font-weight:400">of {{ leaderboard|length }} students</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--muted2); margin-top:2px">
+                            Avg Score: <span style="color:var(--teal); font-family:'DM Mono',monospace">{{ avg_score }}%</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="leaderboard-list">
+                        {% if leaderboard %}
+                        {% for entry in leaderboard %}
+                        <div class="lb-item {% if entry.is_me %}is-me{% endif %}">
+                            <div class="lb-rank {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% else %}other{% endif %}">
+                                {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+                            </div>
+                            <div class="lb-avatar">{{ entry.student.username|first|upper }}</div>
+                            <div style="flex:1; min-width:0">
+                                <div class="lb-name">
+                                    {{ entry.student.get_full_name|truncatechars:20 }}
+                                    {% if entry.is_me %}<span class="lb-you">YOU</span>{% endif %}
+                                </div>
+                                <div style="font-size:11px; color:var(--muted2)">
+                                    {{ entry.total_exams }} exam{{ entry.total_exams|pluralize }} · {{ entry.passed }} passed
+                                </div>
+                            </div>
+                            <div class="lb-score">{{ entry.avg_score }}%</div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">🏆</div>
+                            <p>No rankings yet.</p>
+                            <p style="font-size:12px; margin-top:6px">Complete an exam to appear here!</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

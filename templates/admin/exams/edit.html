@@ -1,0 +1,160 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Edit {{ exam.title }}{% endblock %}
+{% block nav_exams %}active{% endblock %}
+{% block page_title %}Edit Exam{% endblock %}
+{% block breadcrumb %}
+<div class="breadcrumb">
+    <a href="{% url 'exam_list' %}">Exams</a> <span>/</span>
+    <a href="{% url 'exam_detail' exam.id %}">{{ exam.title|truncatechars:25 }}</a> <span>/</span> Edit
+</div>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'exam_detail' exam.id %}" class="btn btn-outline">← Back</a>
+{% endblock %}
+
+{% block content %}
+<style>
+    .dept-checkbox-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+    }
+    .dept-checkbox-label {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 14px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--border-glass);
+        border-radius: 10px;
+        cursor: pointer; font-size: 13px;
+        transition: all 0.2s;
+        user-select: none;
+    }
+    .dept-checkbox-label:hover {
+        border-color: var(--accent-primary);
+        background: var(--accent-glow);
+    }
+    .dept-checkbox-label input[type="checkbox"] {
+        accent-color: var(--accent-primary);
+        width: 15px; height: 15px; flex-shrink: 0;
+    }
+    .dept-checkbox-label:has(input:checked) {
+        border-color: var(--accent-primary);
+        background: var(--accent-glow);
+        color: var(--accent-primary);
+        font-weight: 600;
+    }
+    .dept-hint {
+        font-size: 11px; color: var(--text-muted);
+        margin-bottom: 10px; line-height: 1.5;
+    }
+    .dept-hint strong { color: var(--accent-primary); }
+</style>
+
+<form method="POST">
+    {% csrf_token %}
+    <div style="display:grid; grid-template-columns:1fr 340px; gap:20px;">
+        <div>
+            <div class="panel">
+                <div class="panel-header"><div class="panel-title">Basic Information</div></div>
+                <div class="panel-body">
+                    <div class="form-grid" style="gap:16px">
+                        <div class="field">
+                            <label>Exam Title *</label>
+                            <input type="text" name="title" class="form-input" value="{{ exam.title }}" required>
+                        </div>
+                        <div class="field">
+                            <label>Topic *</label>
+                            <input type="text" name="topic" class="form-input" value="{{ exam.topic }}" required>
+                        </div>
+                        <div class="field">
+                            <label>Description</label>
+                            <textarea name="description" class="form-textarea">{{ exam.description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><div class="panel-title">Exam Settings</div></div>
+                <div class="panel-body">
+                    <div class="form-grid form-grid-3" style="gap:16px">
+                        <div class="field">
+                            <label>Difficulty *</label>
+                            <select name="difficulty" class="form-select">
+                                <option value="easy"   {% if exam.difficulty == 'easy'   %}selected{% endif %}>Easy</option>
+                                <option value="medium" {% if exam.difficulty == 'medium' %}selected{% endif %}>Medium</option>
+                                <option value="hard"   {% if exam.difficulty == 'hard'   %}selected{% endif %}>Hard</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Duration (minutes)</label>
+                            <input type="number" name="duration_minutes" class="form-input" value="{{ exam.duration_minutes }}" min="5" required>
+                        </div>
+                        <div class="field">
+                            <label>Total Marks</label>
+                            <input type="number" name="total_marks" class="form-input" value="{{ exam.total_marks }}" min="1" required>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <div class="field">
+                            <label>Passing Marks</label>
+                            <input type="number" name="passing_marks" class="form-input" value="{{ exam.passing_marks }}" min="1" required style="max-width:200px;">
+                        </div>
+                    </div>
+
+                    <div style="margin-top:20px;">
+                        <div class="field">
+                            <label>Departments</label>
+                            <div class="dept-hint">
+                                Leave <strong>all unchecked</strong> to make this exam visible to
+                                <strong>All Departments</strong>. Check specific departments to restrict access.
+                            </div>
+                            <div class="dept-checkbox-grid">
+                                {% for value, label in department_choices %}
+                                <label class="dept-checkbox-label">
+                                    <input type="checkbox" name="departments" value="{{ value }}"
+                                        {% if value in exam.departments %}checked{% endif %}>
+                                    {{ label }}
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="panel">
+                <div class="panel-header"><div class="panel-title">Options</div></div>
+                <div class="panel-body" style="padding:12px 20px">
+                    <div class="toggle-row">
+                        <div><div class="toggle-label">Active</div><div class="toggle-desc">Students can take this exam</div></div>
+                        <label class="toggle"><input type="checkbox" name="is_active" {% if exam.is_active %}checked{% endif %}><span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div><div class="toggle-label">Allow Review</div><div class="toggle-desc">Students can review answers</div></div>
+                        <label class="toggle"><input type="checkbox" name="allow_review" {% if exam.allow_review %}checked{% endif %}><span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div><div class="toggle-label">Randomize Questions</div><div class="toggle-desc">Shuffle question order</div></div>
+                        <label class="toggle"><input type="checkbox" name="randomize_questions" {% if exam.randomize_questions %}checked{% endif %}><span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div><div class="toggle-label">Enable Proctoring</div><div class="toggle-desc">Track tab switches</div></div>
+                        <label class="toggle"><input type="checkbox" name="enable_proctoring" {% if exam.enable_proctoring %}checked{% endif %}><span class="toggle-slider"></span></label>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px">
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:13px">Save Changes →</button>
+                <a href="{% url 'exam_detail' exam.id %}" class="btn btn-outline" style="width:100%; justify-content:center">Cancel</a>
+                <a href="{% url 'exam_delete' exam.id %}" class="btn btn-danger" style="width:100%; justify-content:center">Delete Exam</a>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #02040a;
+            --card-glass: rgba(10, 15, 28, 0.75);
+            --border-glass: rgba(255, 255, 255, 0.1);
+            --text-main: #f9fafb;
+            --text-muted: #94a3b8;
+            {% if request.GET.role == 'admin' %}
+            --accent-primary: #ff8c42;
+            --accent-glow: rgba(255, 140, 66, 0.15);
+            {% else %}
+            --accent-primary: #00f2ad;
+            --accent-glow: rgba(0, 242, 173, 0.15);
+            {% endif %}
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            height: 100vh; width: 100vw;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; position: relative;
+        }
+
+        .ambient-container { position: absolute; inset: 0; z-index: -1; overflow: hidden; filter: blur(80px); }
+        .ambient-blob { position: absolute; border-radius: 50%; animation: float 20s infinite alternate ease-in-out; opacity: 0.5; }
+        .blob-1 { width: 500px; height: 500px; background: rgba(0,242,173,0.1); top: -10%; left: -5%; }
+        .blob-2 { width: 400px; height: 400px; background: rgba(99,102,241,0.08); bottom: -10%; right: -5%; animation-delay: -5s; }
+        @keyframes float { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(60px,40px) scale(1.1); } }
+
+        .container { width: 100%; max-width: 440px; padding: 20px; z-index: 10; }
+
+        .logo-box { text-align: center; margin-bottom: 2.5rem; }
+        .logo-square {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--accent-primary), #3b82f6);
+            border-radius: 12px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.4rem;
+            color: #000; margin-bottom: 12px; box-shadow: 0 10px 20px var(--accent-glow);
+        }
+        .logo-name { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700; letter-spacing: -1px; display: block; }
+        .tagline {
+            font-size: 0.85rem; font-weight: 500; margin-top: 6px;
+            background: linear-gradient(90deg, #94a3b8, #fff, #94a3b8);
+            background-size: 200% auto;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: shine 5s linear infinite;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+
+        .card {
+            background: var(--card-glass); backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass); border-radius: 28px;
+            padding: 2.5rem; position: relative; overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+        .card::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(400px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.06), transparent 40%);
+            opacity: 0; transition: opacity 0.5s; pointer-events: none;
+        }
+        .card:hover::before { opacity: 1; }
+
+        .role-badge {
+            display: inline-block; padding: 4px 12px;
+            background: var(--accent-glow);
+            border: 1px solid rgba(255,255,255,0.05); border-radius: 100px;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            color: var(--accent-primary); margin-bottom: 1.5rem;
+        }
+
+        .card-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem; }
+
+        .msg { padding: 10px 14px; border-radius: 12px; font-size: 0.8rem; margin-bottom: 1rem; border: 1px solid transparent; }
+        .msg.error { background: rgba(255,77,109,0.1); border-color: rgba(255,77,109,0.2); color: #ff4d6d; }
+        .msg.success { background: rgba(0,242,173,0.1); border-color: rgba(0,242,173,0.2); color: #00f2ad; }
+
+        .field { margin-bottom: 1.2rem; text-align: left; }
+        .field label {
+            display: block; font-size: 0.75rem; font-weight: 600;
+            color: var(--text-muted); margin-bottom: 8px;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%; background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-glass); border-radius: 12px;
+            padding: 12px 16px; font-family: inherit; color: var(--text-main);
+            outline: none; transition: all 0.3s;
+        }
+        input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 4px var(--accent-glow); }
+
+        .btn-submit {
+            width: 100%; padding: 14px; background: var(--accent-primary);
+            border: none; border-radius: 14px;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.9rem;
+            color: #000; cursor: pointer; transition: all 0.3s; margin-top: 10px;
+        }
+        .btn-submit:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .footer-links { margin-top: 2rem; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+        .footer-links a { color: var(--accent-primary); text-decoration: none; font-weight: 600; }
+
+        .admin-note {
+            margin-top: 1rem; text-align: center; font-size: 0.78rem;
+            color: var(--text-muted); line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="ambient-container">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+</div>
+
+<div class="container">
+    <div class="logo-box">
+        <div class="logo-square">S</div>
+        <span class="logo-name">SkillMint</span>
+        <p class="tagline">A GenAI-Powered Automated Assessment Platform</p>
+    </div>
+
+    <div class="card">
+        <span class="role-badge">
+            {% if request.GET.role == 'admin' %}🛠️ Administrator{% else %}🎓 Student{% endif %}
+        </span>
+        <h2 class="card-title">
+            {% if request.GET.role == 'admin' %}Admin Login{% else %}Student Login{% endif %}
+        </h2>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="msg {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+
+        <form method="POST" action="{% url 'accounts:login' %}">
+            {% csrf_token %}
+            <div class="field">
+                <label>Username</label>
+                {{ form.username }}
+            </div>
+            <div class="field">
+                <label>Password</label>
+                {{ form.password }}
+            </div>
+            <button type="submit" class="btn-submit">Continue →</button>
+        </form>
+
+        <div class="footer-links">
+            {% if request.GET.role == 'admin' %}
+            <div class="admin-note">
+                Admin accounts are managed by the T&P department.<br>
+                Contact your administrator if you need access.
+            </div>
+            {% else %}
+            Need an account? <a href="{% url 'accounts:register' %}">Create one free</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    const card = document.querySelector('.card');
+    window.onmousemove = e => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+        card.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+    };
+</script>
+</body>
+</html>

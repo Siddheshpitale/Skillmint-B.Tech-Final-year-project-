@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ exam.title }} — SkillMint</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #02040a;
+            --surface:   rgba(10, 15, 28, 0.8);
+            --surface2:  rgba(15, 23, 42, 0.6);
+            --border:    rgba(255, 255, 255, 0.08);
+            --text:      #f1f5f9;
+            --muted:     #64748b;
+            --muted2:    #94a3b8;
+            --teal:      #00d4aa;
+            --teal-glow: rgba(0, 212, 170, 0.15);
+            --blue:      #3b82f6;
+            --danger:    #ff4d6d;
+            --warning:   #f5a623;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0; z-index: -1;
+            background:
+                radial-gradient(ellipse 60% 50% at 10% 0%, rgba(0,212,170,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 90% 100%, rgba(59,130,246,0.05) 0%, transparent 60%);
+        }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 24px; padding: 48px;
+            max-width: 600px; width: 100%;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+        }
+        .exam-icon {
+            width: 64px; height: 64px; border-radius: 18px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; margin-bottom: 24px;
+            box-shadow: 0 8px 24px var(--teal-glow);
+        }
+        h1 { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+        .topic { font-size: 14px; color: var(--muted2); margin-bottom: 32px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 32px; }
+        .info-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+        .info-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+        .info-val { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: var(--teal); }
+        .info-sub { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+
+        /* Department display */
+        .dept-info {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 14px; padding: 14px 18px; margin-bottom: 24px;
+        }
+        .dept-info-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+        .dept-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-easy   { background: rgba(0,212,170,0.12);  color: var(--teal);    border: 1px solid rgba(0,212,170,0.25); }
+        .badge-medium { background: rgba(245,166,35,0.12); color: var(--warning); border: 1px solid rgba(245,166,35,0.25); }
+        .badge-hard   { background: rgba(255,77,109,0.12); color: var(--danger);  border: 1px solid rgba(255,77,109,0.25); }
+        .badge-dept   { background: rgba(59,130,246,0.12); color: var(--blue);    border: 1px solid rgba(59,130,246,0.25); }
+        .badge-all    { background: rgba(148,163,184,0.1); color: var(--muted2);  border: 1px solid var(--border); }
+
+        .rules { background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.15); border-radius: 14px; padding: 18px 20px; margin-bottom: 32px; }
+        .rules-title { font-size: 13px; font-weight: 700; color: var(--blue); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+        .rules ul { list-style: none; }
+        .rules li { font-size: 13px; color: var(--muted2); padding: 5px 0; display: flex; align-items: flex-start; gap: 8px; }
+        .rules li::before { content: '→'; color: var(--blue); font-weight: 700; flex-shrink: 0; }
+
+        .proctor-warn {
+            background: rgba(255,77,109,0.07); border: 1px solid rgba(255,77,109,0.2);
+            border-radius: 14px; padding: 14px 18px; margin-bottom: 24px;
+            font-size: 13px; color: var(--danger); display: flex; gap: 10px; align-items: flex-start;
+        }
+
+        .btn-start {
+            width: 100%; padding: 16px;
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            color: #02040a; border: none; border-radius: 14px;
+            font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 8px 24px var(--teal-glow);
+        }
+        .btn-start:hover { transform: translateY(-2px); box-shadow: 0 12px 32px var(--teal-glow); }
+
+        .back-link {
+            display: block; text-align: center; margin-top: 16px;
+            font-size: 13px; color: var(--muted2); text-decoration: none; transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--teal); }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="exam-icon">📋</div>
+    <h1>{{ exam.title }}</h1>
+    <div class="topic">
+        {{ exam.topic }}
+        &nbsp;·&nbsp;
+        <span class="badge badge-{{ exam.difficulty }}">{{ exam.get_difficulty_display }}</span>
+    </div>
+
+    <!-- Department info -->
+    <div class="dept-info">
+        <div class="dept-info-label">Available For</div>
+        <div class="dept-tags">
+            {% if exam.departments %}
+                {% for label in exam.get_department_labels %}
+                <span class="badge badge-dept">{{ label }}</span>
+                {% endfor %}
+            {% else %}
+                <span class="badge badge-all">🌐 All Departments</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-item">
+            <div class="info-label">Duration</div>
+            <div class="info-val">{{ exam.duration_minutes }} <span style="font-size:13px;color:var(--muted2)">min</span></div>
+            <div class="info-sub">Countdown starts on begin</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Questions</div>
+            <div class="info-val">{{ question_count }}</div>
+            <div class="info-sub">{{ exam.total_marks }} total marks</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Passing Marks</div>
+            <div class="info-val">{{ exam.passing_marks }}</div>
+            <div class="info-sub">out of {{ exam.total_marks }}</div>
+        </div>
+        <div class="info-item">
+            <div class="info-label">Pass %</div>
+            <div class="info-val">
+                {% widthratio exam.passing_marks exam.total_marks 100 %}<span style="font-size:13px;color:var(--muted2)">%</span>
+            </div>
+            <div class="info-sub">required to pass</div>
+        </div>
+    </div>
+
+    <div class="rules">
+        <div class="rules-title">📌 Exam Rules</div>
+        <ul>
+            <li>Do not switch tabs or windows during the exam.</li>
+            <li>Answers are auto-saved every 30 seconds.</li>
+            <li>The exam will auto-submit when the timer runs out.</li>
+            <li>Once submitted, you cannot change your answers.</li>
+            {% if exam.allow_review %}<li>You can review your answers after submission.</li>{% endif %}
+            {% if exam.randomize_questions %}<li>Questions are randomized for this exam.</li>{% endif %}
+        </ul>
+    </div>
+
+    {% if exam.enable_proctoring %}
+    <div class="proctor-warn">
+        <span style="font-size:18px">🎥</span>
+        <div>
+            <strong>Proctored Exam</strong> — Your webcam will be active throughout.
+            Violations include: tab switching, exiting fullscreen, copy/paste,
+            no face detected, multiple faces, looking away for 30+ seconds,
+            or electronic devices visible.
+            You get <strong>2 warnings</strong> — the 3rd violation will
+            <strong>auto-submit</strong> your exam.
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{% url 'start_exam' exam.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-start">Begin Exam →</button>
+    </form>
+    <a href="{% url 'student_dashboard' %}" class="back-link">← Back to Dashboard</a>
+</div>
+</body>
+</html>
